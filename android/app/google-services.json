@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "969341213268",
+    "project_id": "ecopatrol-b3880",
+    "storage_bucket": "ecopatrol-b3880.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:969341213268:android:7ce4a27ddf9782f271ebc1",
+        "android_client_info": {
+          "package_name": "com.example.eco_patrol"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA8khIhsjbWwxvyRi9GSPxEz-mtQb4DJow"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
