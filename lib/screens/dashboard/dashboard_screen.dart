@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../settings/settings_screen.dart';
+import '../report/add_report_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen( {super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +32,20 @@ class DashboardScreen extends StatelessWidget {
             Text("Selamat Datang di Dashboard!"),
           ],
         ),
+      ),
+
+      // image_picker
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const AddReportScreen()),
+          );
+        },
+        label: const Text('Lapor Sampah'),
+        icon: const Icon(Icons.add_a_photo),
+        backgroundColor: Colors.green,
+        foregroundColor: Colors.white,
       ),
     );
   }
