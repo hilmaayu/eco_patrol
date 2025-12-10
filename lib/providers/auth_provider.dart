@@ -1,32 +1,35 @@
+// lib/providers/auth_provider.dart
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'reports_provider.dart';
 
-// --- DEFINISI PROVIDER ---
-final authProvider = ChangeNotifierProvider<AuthProvider>((ref) {
-  return AuthProvider();
+final authProvider = ChangeNotifierProvider.autoDispose<AuthProvider>((ref) {
+  return AuthProvider(ref);
 });
 
 class AuthProvider with ChangeNotifier {
-  // Instance Firebase
+  final Ref _ref;
+
+  // instance firebase
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // Getter untuk user saat ini
   User? get currentUser => _auth.currentUser;
 
-  // Constructor: Mendengarkan perubahan status login secara real-time
-  AuthProvider() {
+  AuthProvider(this._ref) {
     _auth.authStateChanges().listen((User? user) {
       notifyListeners();
     });
   }
 
-  // --- FUNGSI LOGIN ---
+  // login
   Future<String?> login(String email, String password) async {
     try {
       await _auth.signInWithEmailAndPassword(email: email, password: password);
+      _ref.invalidate(userRoleProvider);
+
       return null;
     } on FirebaseAuthException catch (e) {
       return e.message ?? "Gagal Login";
@@ -35,8 +38,7 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  // --- FUNGSI REGISTER (UPDATED) ---
-  // Default role nya adalah 'warga'
+  // register, default rolenhya 'warga'
   Future<String?> register(
     String email,
     String password, {
@@ -63,14 +65,14 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  // --- FUNGSI LOGOUT ---
+  // logout
   Future<void> logout() async {
     await _auth.signOut();
+    _ref.invalidate(userRoleProvider);
     notifyListeners();
   }
 
-  // --- FUNGSI CEK ROLE USER ---
-  // Untuk membedakan tampilan Dashboard Admin vs Warga
+  // fungsi cek role user untuk membedakan dashborad admin dengan warga
   Future<String> getUserRole() async {
     User? user = _auth.currentUser;
     if (user != null) {
@@ -80,7 +82,8 @@ class AuthProvider with ChangeNotifier {
             .doc(user.uid)
             .get();
         if (doc.exists) {
-          return doc.get('role') ?? 'warga';
+          String role = doc.get('role') ?? 'warga';
+          return role.toLowerCase();
         }
       } catch (e) {
         print("Error ambil role: $e");
