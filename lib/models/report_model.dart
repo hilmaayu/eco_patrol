@@ -10,6 +10,7 @@ class ReportModel {
   final String status;
   final DateTime createdAt;
   final String? officerNote;
+  final String? reporterUid;
 
   ReportModel({
     this.id,
@@ -21,6 +22,7 @@ class ReportModel {
     required this.status,
     required this.createdAt,
     this.officerNote,
+    this.reporterUid,
   });
 
   factory ReportModel.fromSnapshot(
@@ -32,11 +34,16 @@ class ReportModel {
       title: data['title'] ?? '',
       description: data['description'] ?? '',
       imageUrl: data['imageUrl'] ?? '',
-      latitude: (data['latitude'] as num).toDouble(),
-      longitude: (data['longitude'] as num).toDouble(),
+      latitude:
+          (data['latitude'] as num?)?.toDouble() ??
+          0.0,
+      longitude:
+          (data['longitude'] as num?)?.toDouble() ??
+          0.0,
       status: data['status'] ?? 'pending',
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       officerNote: data['officerNote'],
+      reporterUid: data['reporterUid'],
     );
   }
 
@@ -50,6 +57,7 @@ class ReportModel {
       'status': status,
       'createdAt': Timestamp.fromDate(createdAt),
       'officerNote': officerNote,
+      'reporterUid': reporterUid,
     };
   }
 }
