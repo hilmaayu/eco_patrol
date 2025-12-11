@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:io';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import '../services/api/imgbb_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/report_model.dart';
+import 'reports_provider.dart';
 
 // provider untuk ImgBBService
 final imgBBServiceProvider = Provider<ImgBBService>((ref) => ImgBBService());
@@ -27,11 +29,35 @@ class CreateReportNotifier extends AsyncNotifier<void> {
     try {
       final imgService = ref.read(imgBBServiceProvider);
 
-      // uppload gambar ke ImgBB
-      final String? imageUrl = await imgService.uploadImage(imageFile);
+      // --- KOMPRESI GAMBAR SEBELUM UPLOAD ---
+      // Tentukan path sementara untuk menyimpan file yang sudah dikompresi
+      final targetPath = '${imageFile.path}_compressed.jpg';
+
+      // Lakukan kompresi
+      final XFile?
+      compressedXFile = await FlutterImageCompress.compressAndGetFile(
+        imageFile.absolute.path,
+        targetPath,
+        quality:
+            75,
+        minWidth:
+            1080,
+        minHeight: 1080,
+      );
+
+      if (compressedXFile == null) {
+        state = AsyncError("Gagal mengompresi gambar", StackTrace.current);
+        return false;
+      }
+
+      // Konversi XFile yang dikompresi kembali menjadi dart:io/File
+      final File compressedFile = File(compressedXFile.path);
+
+      //UPLOAD GAMBAR YANG SUDAH DIKOMPRESI ke ImgBB
+      final String? imageUrl = await imgService.uploadImage(compressedFile);
 
       if (imageUrl == null) {
-        state = AsyncError("Gagal upload gambar", StackTrace.current);
+        state = AsyncError("Gagal upload gambar ke ImgBB", StackTrace.current);
         return false;
       }
 
@@ -46,6 +72,7 @@ class CreateReportNotifier extends AsyncNotifier<void> {
         status: 'pending',
         createdAt: DateTime.now(),
         officerNote: null,
+        reporterUid: userId,
       );
 
       // menyimpan ke firestore
@@ -65,3 +92,41 @@ class CreateReportNotifier extends AsyncNotifier<void> {
 final createReportProvider = AsyncNotifierProvider<CreateReportNotifier, void>(
   CreateReportNotifier.new,
 );
+
+class ReportsActionNotifier {
+  final Ref ref;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  ReportsActionNotifier(this.ref);
+
+  // fungsi update
+  Future<void> updateReport(ReportModel updatedReport) async {
+    if (updatedReport.id == null) {
+      throw Exception("Report ID tidak boleh null saat update.");
+    }
+    
+    final Map<String, dynamic> dataToUpdate = {
+      'status': updatedReport.status, 
+      'officerNote': updatedReport.officerNote,
+      'imageUrl': updatedReport.imageUrl, 
+      'updatedAt': Timestamp.now(), 
+    };
+    
+    await _firestore
+        .collection('reports')
+        .doc(updatedReport.id!)
+        .update(dataToUpdate);
+
+    ref.invalidate(reportsProvider); 
+    ref.invalidate(myReportsProvider);    
+  }
+
+  // fungsi delete
+  Future<void> deleteReport(String reportId) async {
+    await _firestore.collection('reports').doc(reportId).delete();
+  }
+}
+
+final reportsActionProvider = Provider<ReportsActionNotifier>((ref) {
+  return ReportsActionNotifier(ref); 
+});

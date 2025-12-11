@@ -29,24 +29,23 @@ class ReportModel {
     DocumentSnapshot<Map<String, dynamic>> snapshot,
   ) {
     final data = snapshot.data()!;
+    final rawStatus = data['status'] ?? 'pending';
+
     return ReportModel(
       id: snapshot.id,
-      title: data['title'] ?? '',
-      description: data['description'] ?? '',
+      title: data['title'] ?? 'Judul Tidak Ada',
+      description: data['description'] ?? 'Deskripsi tidak tersedia.',
       imageUrl: data['imageUrl'] ?? '',
-      latitude:
-          (data['latitude'] as num?)?.toDouble() ??
-          0.0,
-      longitude:
-          (data['longitude'] as num?)?.toDouble() ??
-          0.0,
-      status: data['status'] ?? 'pending',
+      latitude: (data['latitude'] as num?)?.toDouble() ?? 0.0,
+      longitude: (data['longitude'] as num?)?.toDouble() ?? 0.0,
+      status: rawStatus.toString().toLowerCase(),
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       officerNote: data['officerNote'],
       reporterUid: data['reporterUid'],
     );
   }
 
+  /// Konversi ReportModel menjadi Map untuk disimpan ke Firestore.
   Map<String, dynamic> toMap() {
     return {
       'title': title,
@@ -54,7 +53,7 @@ class ReportModel {
       'imageUrl': imageUrl,
       'latitude': latitude,
       'longitude': longitude,
-      'status': status,
+      'status': status.toLowerCase(),
       'createdAt': Timestamp.fromDate(createdAt),
       'officerNote': officerNote,
       'reporterUid': reporterUid,

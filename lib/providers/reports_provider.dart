@@ -1,4 +1,3 @@
-// lib/providers/reports_provider.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/report_model.dart';
@@ -44,7 +43,6 @@ final userRoleProvider = FutureProvider<String>((ref) async {
 
 // provider untuk ringkasan laporan (filtering berdasarkan role)
 final reportsSummaryProvider = Provider<Map<String, int>>((ref) {
-  // mendapatkan role pengguna
   final userRoleAsync = ref.watch(userRoleProvider);
   final userRole = userRoleAsync.value;
 
@@ -56,7 +54,6 @@ final reportsSummaryProvider = Provider<Map<String, int>>((ref) {
       ? ref.watch(reportsProvider)
       : ref.watch(myReportsProvider);
 
-  // menghitung ringkasan dari daftar yang sudah difilter
   final reports = reportsListAsync.value ?? [];
 
   final total = reports.length;
