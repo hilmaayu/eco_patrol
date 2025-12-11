@@ -25,7 +25,6 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
   File? _imageFile;
   Position? _currentLocation;
 
-  // VAR STATE LOADING YANG BENAR
   bool _isLocationLoading = false; 
   bool _isSubmitting = false;
 
@@ -172,7 +171,7 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
           throw Exception('Pengguna belum login.');
         }
 
-        // C. buat model laporan
+        // buat model laporan
         final reportModel = ReportModel(
           title: _titleController.text,
           description: _descriptionController.text,

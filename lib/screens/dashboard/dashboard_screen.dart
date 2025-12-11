@@ -6,6 +6,7 @@ import '../../providers/auth_provider.dart';
 import '../dashboard/widgets/summary_card.dart';
 import '../report/add_report_screen.dart';
 import '../settings/settings_screen.dart';
+import '../report/detail_report_screen.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -281,7 +282,15 @@ class DashboardScreen extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          _showReportDetail(context, report, isAdmin);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => DetailScreen(
+                report: report,
+                isAdmin: isAdmin,
+              ),
+            ),
+          );
         },
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -347,6 +356,31 @@ class DashboardScreen extends ConsumerWidget {
                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
                 ],
+              ),
+
+              const SizedBox(height: 8),
+              // Tombol Detail
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => DetailScreen(
+                          report: report,
+                          isAdmin: isAdmin,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.arrow_forward, size: 16),
+                  label: const Text('Detail'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.green[700],
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  ),
+                ),
               ),
 
               if (report.officerNote != null && report.officerNote!.isNotEmpty)
@@ -434,132 +468,5 @@ class DashboardScreen extends ConsumerWidget {
     } else {
       return 'Baru saja';
     }
-  }
-
-  void _showReportDetail(
-    BuildContext context,
-    ReportModel report,
-    bool isAdmin,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        minChildSize: 0.5,
-        maxChildSize: 0.9,
-        builder: (context, scrollController) {
-          return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            child: Column(
-              children: [
-                // Handle bar
-                Container(
-                  margin: const EdgeInsets.only(top: 8),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Expanded(
-                  child: ListView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Row(
-                        children: [
-                          _buildStatusBadge(report.status),
-                          const Spacer(),
-                          Text(
-                            'ID: ${report.id?.substring(0, 8) ?? 'N/A'}',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        report.title,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        report.description,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (report.imageUrl.isNotEmpty)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            report.imageUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Text("Gagal memuat gambar."),
-                          ),
-                        ),
-                      const SizedBox(height: 20),
-
-                      if (report.officerNote != null &&
-                          report.officerNote!.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.yellow[50],
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Catatan Petugas:',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.orange,
-                                ),
-                              ),
-                              Text(report.officerNote!),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 20),
-
-                      // Tombol aksi untuk admin
-                      if (isAdmin)
-                        ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.green,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(double.infinity, 45),
-                          ),
-                          child: const Text('Tandai Selesai'),
-                        ),
-                      const SizedBox(height: 40),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
   }
 }
