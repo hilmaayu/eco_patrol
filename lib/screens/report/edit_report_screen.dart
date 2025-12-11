@@ -1,17 +1,17 @@
+// lib/screens/report/edit_report_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+
 import '../../models/report_model.dart';
 import '../../providers/report_provider.dart';
+import '../dashboard/widgets/info_row.dart';
 
 class EditReportScreen extends ConsumerStatefulWidget {
   final ReportModel report;
 
-  const EditReportScreen({
-    super.key,
-    required this.report,
-  });
+  const EditReportScreen({super.key, required this.report});
 
   @override
   ConsumerState<EditReportScreen> createState() => _EditReportScreenState();
@@ -20,7 +20,7 @@ class EditReportScreen extends ConsumerStatefulWidget {
 class _EditReportScreenState extends ConsumerState<EditReportScreen> {
   final _formKey = GlobalKey<FormState>();
   final _noteController = TextEditingController();
-  
+
   File? _completionImage;
   final ImagePicker _picker = ImagePicker();
   bool _isLoading = false;
@@ -39,11 +39,8 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
         maxWidth: 1920,
         maxHeight: 1080,
       );
-
       if (image != null) {
-        setState(() {
-          _completionImage = File(image.path);
-        });
+        setState(() => _completionImage = File(image.path));
       }
     } catch (e) {
       if (mounted) {
@@ -64,46 +61,33 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Pilih Sumber Gambar',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
-              ListTile(
-                leading: const Icon(Icons.camera_alt, color: Colors.blue),
-                title: const Text('Kamera'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickCompletionImage(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library, color: Colors.green),
-                title: const Text('Galeri'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickCompletionImage(ImageSource.gallery);
-                },
-              ),
-            ],
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt, color: Colors.blue),
+              title: const Text('Kamera'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickCompletionImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library, color: Colors.green),
+              title: const Text('Galeri'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickCompletionImage(ImageSource.gallery);
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 
   Future<void> _markAsCompleted() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
     if (_completionImage == null) {
       if (mounted) {
@@ -117,16 +101,15 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
+      // Upload foto hasil pengerjaan (sesudah)
       final imgService = ref.read(imgBBServiceProvider);
+      final String? completionImageUrl = await imgService.uploadImage(
+        _completionImage!,
+      );
 
-      //Upload gambar ke ImgBB
-      final String? completionImageUrl = await imgService.uploadImage(_completionImage!);
-      
       if (completionImageUrl == null) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -138,23 +121,24 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
         }
         return;
       }
-      
-      //Buat model dengan URL baru
+
+      // Susun data laporan yang diperbarui
       final updatedReport = ReportModel(
         id: widget.report.id,
         reporterUid: widget.report.reporterUid,
         title: widget.report.title,
         description: widget.report.description,
-        // Gunakan URL ImgBB
-        imageUrl: completionImageUrl, 
+        imageUrl: widget.report.imageUrl, // foto sebelum (pelapor)
+        completionImageUrl: completionImageUrl, // foto sesudah (petugas)
         latitude: widget.report.latitude,
         longitude: widget.report.longitude,
         status: 'selesai',
         officerNote: _noteController.text.trim(),
         createdAt: widget.report.createdAt,
+        handledAt: DateTime.now(),
       );
 
-      //Update Firestore
+      // Update via provider action
       await ref.read(reportsActionProvider).updateReport(updatedReport);
 
       if (mounted) {
@@ -164,30 +148,27 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        
-        Navigator.pop(context);
-        Navigator.pop(context);
+        // Redirect langsung ke Dashboard (root)
+        Navigator.of(context).popUntil((route) => route.isFirst);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Gagal update laporan: ${e.toString()}'),
+            content: Text('Gagal update laporan: $e'),
             backgroundColor: Colors.red,
           ),
         );
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Tandai Selesai'),
@@ -211,6 +192,7 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Info laporan
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -235,19 +217,23 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          _buildInfoRow('ID', widget.report.id ?? 'N/A'),
+                          InfoRow(
+                            label: 'ID',
+                            value: widget.report.id ?? 'N/A',
+                          ),
                           const SizedBox(height: 8),
-                          _buildInfoRow('Judul', widget.report.title),
+                          InfoRow(label: 'Judul', value: widget.report.title),
                           const SizedBox(height: 8),
-                          _buildInfoRow(
-                            'Deskripsi',
-                            widget.report.description,
+                          InfoRow(
+                            label: 'Deskripsi',
+                            value: widget.report.description,
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 24),
 
+                    // Catatan petugas
                     const Text(
                       'Catatan Petugas',
                       style: TextStyle(
@@ -258,10 +244,7 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                     const SizedBox(height: 8),
                     const Text(
                       'Jelaskan tindakan yang telah dilakukan untuk menangani laporan ini',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey,
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -274,7 +257,6 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        prefixIcon: const Icon(Icons.note_alt),
                         filled: true,
                         fillColor: Colors.grey[50],
                       ),
@@ -290,105 +272,122 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                     ),
                     const SizedBox(height: 24),
 
+                    // Foto sebelum (pelapor)
                     const Text(
-                      'Foto Hasil Pengerjaan',
+                      'Foto Sebelum (Pelapor)',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Ambil foto sebagai bukti bahwa laporan telah ditangani',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey,
+                    AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.network(
+                          widget.report.imageUrl,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 24),
 
+                    // Foto sesudah (petugas)
+                    const Text(
+                      'Foto Sesudah (Petugas)',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     if (_completionImage == null)
-                      GestureDetector(
-                        onTap: _showImageSourceDialog,
-                        child: Container(
-                          height: 200,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[100],
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.grey[400]!,
-                              width: 2,
-                              style: BorderStyle.solid,
+                      AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: GestureDetector(
+                          onTap: _showImageSourceDialog,
+                          child: Container(
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[100],
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.grey[400]!,
+                                width: 2,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.add_a_photo,
+                                  size: screenWidth > 400 ? 64 : 48,
+                                  color: Colors.grey[400],
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Tap untuk ambil foto',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontSize: screenWidth > 400 ? 14 : 12,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                        ),
+                      )
+                    else
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: Stack(
                             children: [
-                              Icon(
-                                Icons.add_a_photo,
-                                size: 60,
-                                color: Colors.grey[400],
+                              Positioned.fill(
+                                child: Image.file(
+                                  _completionImage!,
+                                  fit: BoxFit.cover,
+                                ),
                               ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Tap untuk ambil foto',
-                                style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 14,
+                              Positioned(
+                                top: 8,
+                                right: 8,
+                                child: Row(
+                                  children: [
+                                    IconButton(
+                                      onPressed: _showImageSourceDialog,
+                                      icon: const Icon(Icons.edit),
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: Colors.blue,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      tooltip: 'Ganti Foto',
+                                    ),
+                                    const SizedBox(width: 8),
+                                    IconButton(
+                                      onPressed: () => setState(
+                                        () => _completionImage = null,
+                                      ),
+                                      icon: const Icon(Icons.close),
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: Colors.red,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      tooltip: 'Hapus Foto',
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      )
-                    else
-                      Stack(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.file(
-                              _completionImage!,
-                              width: double.infinity,
-                              height: 250,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                          Positioned(
-                            top: 8,
-                            right: 8,
-                            child: Row(
-                              children: [
-                                IconButton(
-                                  onPressed: _showImageSourceDialog,
-                                  icon: const Icon(Icons.edit),
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: Colors.blue,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  tooltip: 'Ganti Foto',
-                                ),
-                                const SizedBox(width: 8),
-                                IconButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      _completionImage = null;
-                                    });
-                                  },
-                                  icon: const Icon(Icons.close),
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: Colors.red,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  tooltip: 'Hapus Foto',
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                       ),
 
                     const SizedBox(height: 40),
 
+                    // Action buttons
                     SizedBox(
                       width: double.infinity,
                       height: 50,
@@ -405,9 +404,7 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                               )
                             : const Icon(Icons.check_circle),
                         label: Text(
-                          _isLoading
-                              ? 'Memproses...'
-                              : 'Tandai Selesai',
+                          _isLoading ? 'Memproses...' : 'Tandai Selesai',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -456,36 +453,6 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                 ),
               ),
             ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 80,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey[700],
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-        const Text(': ', style: TextStyle(fontSize: 13)),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 13,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
     );
   }
 }

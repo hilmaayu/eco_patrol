@@ -1,14 +1,20 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
-import '../../core/constants/app_strings.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // Image Upload Service with ImgBB API
 class ImgBBService {
   Future<String?> uploadImage(File imageFile) async {
-    final url = Uri.parse(
-      '${AppStrings.imgbbApiUrl}?key=${AppStrings.imgbbApiKey}',
-    );
+    final apiKey = dotenv.env['IMGBB_API_KEY'];
+    final apiUrl = dotenv.env['IMGBB_API_URL'];
+
+    if (apiKey == null) {
+      print("ERROR: API Key ImgBB belum diisi di .env");
+      return null;
+    }
+
+    final url = Uri.parse('$apiUrl?key=$apiKey');
 
     final request = http.MultipartRequest('POST', url);
 

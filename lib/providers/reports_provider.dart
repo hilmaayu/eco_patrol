@@ -3,7 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/report_model.dart';
 import 'auth_provider.dart';
 
-// provider untuk stream semua laporan (admin)
+// 1. Provider untuk stream SEMUA laporan (Untuk Admin) -> AMAN
 final reportsProvider = StreamProvider<List<ReportModel>>((ref) {
   return FirebaseFirestore.instance
       .collection('reports')
@@ -16,16 +16,18 @@ final reportsProvider = StreamProvider<List<ReportModel>>((ref) {
       });
 });
 
-// provider untuk reports berdasarkan user yang login (warga)
+// 2. Provider untuk laporan SAYA (Untuk Warga) -> AMAN
 final myReportsProvider = StreamProvider<List<ReportModel>>((ref) {
   final auth = ref.watch(authProvider);
-  final user = auth.currentUser;
 
-  if (user == null) return Stream.value([]);
+  // Ambil UID dari Map manual (sudah benar)
+  final userUid = auth.currentUser?['uid'];
+
+  if (userUid == null) return Stream.value([]);
 
   return FirebaseFirestore.instance
       .collection('reports')
-      .where('reporterUid', isEqualTo: user.uid)
+      .where('reporterUid', isEqualTo: userUid)
       .orderBy('createdAt', descending: true)
       .snapshots()
       .map((snapshot) {
@@ -35,21 +37,17 @@ final myReportsProvider = StreamProvider<List<ReportModel>>((ref) {
       });
 });
 
-// provider untuk mendapatkan role user
-final userRoleProvider = FutureProvider<String>((ref) async {
-  final auth = ref.watch(authProvider);
-  return await auth.getUserRole();
-});
+// 3. userRoleProvider -> KITA HAPUS (Karena sudah tidak dipakai & sumber error)
 
-// provider untuk ringkasan laporan (filtering berdasarkan role)
+// 4. Provider Summary -> KITA UPDATE LOGICNYA
 final reportsSummaryProvider = Provider<Map<String, int>>((ref) {
-  final userRoleAsync = ref.watch(userRoleProvider);
-  final userRole = userRoleAsync.value;
+  // Ambil auth state langsung
+  final auth = ref.watch(authProvider);
 
-  if (userRole == null) {
-    return {'total': 0, 'completed': 0, 'pending': 0};
-  }
+  // Ambil role langsung dari Map currentUser (tanpa fungsi getUserRole)
+  final userRole = auth.currentUser?['role'] ?? 'warga';
 
+  // Pilih stream berdasarkan role
   final reportsListAsync = userRole == 'admin'
       ? ref.watch(reportsProvider)
       : ref.watch(myReportsProvider);

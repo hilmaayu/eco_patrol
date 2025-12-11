@@ -1,93 +1,133 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:convert';
+import 'package:crypto/crypto.dart'; // Pastikan sudah 'flutter pub add crypto'
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'reports_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+// HAPUS userRoleProvider DISINI KARENA BIKIN ERROR CIRCULAR
 final authProvider = ChangeNotifierProvider.autoDispose<AuthProvider>((ref) {
   return AuthProvider(ref);
 });
 
 class AuthProvider with ChangeNotifier {
-  final Ref _ref;
-
-  // instance firebase
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  // Ref sudah tidak disimpan karena tidak dipakai lagi untuk invalidate
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  User? get currentUser => _auth.currentUser;
+  Map<String, dynamic>? _currentUserData;
+  Map<String, dynamic>? get currentUser => _currentUserData;
 
-  AuthProvider(this._ref) {
-    _auth.authStateChanges().listen((User? user) {
-      notifyListeners();
-    });
+  bool _isSessionChecked = false;
+  bool get isSessionChecked => _isSessionChecked;
+
+  // Constructor sederhana
+  AuthProvider(Ref ref);
+
+  // --- HELPER HASH PASSWORD ---
+  String _hashPassword(String password) {
+    var bytes = utf8.encode(password); // Convert ke bytes
+    var digest = sha256.convert(bytes); // Hash dengan SHA-256
+    return digest.toString();
   }
 
-  // login
-  Future<String?> login(String email, String password) async {
-    try {
-      await _auth.signInWithEmailAndPassword(email: email, password: password);
-      _ref.invalidate(userRoleProvider);
-
-      return null;
-    } on FirebaseAuthException catch (e) {
-      return e.message ?? "Gagal Login";
-    } catch (e) {
-      return "Terjadi kesalahan tidak dikenal";
-    }
-  }
-
-  // register, default rolenhya 'warga'
+  // --- MANUAL REGISTER ---
   Future<String?> register(
     String email,
     String password, {
     String role = 'warga',
   }) async {
     try {
-      UserCredential userCredential = await _auth
-          .createUserWithEmailAndPassword(email: email, password: password);
+      final cekUser = await _firestore.collection('users').doc(email).get();
 
-      if (userCredential.user != null) {
-        await _firestore.collection('users').doc(userCredential.user!.uid).set({
-          'uid': userCredential.user!.uid,
-          'email': email,
-          'role': role,
-          'created_at': DateTime.now().toIso8601String(),
-        });
+      if (cekUser.exists) {
+        return "Email sudah terdaftar!";
       }
 
+      // Hash password sebelum simpan
+      String hashedPassword = _hashPassword(password);
+
+      await _firestore.collection('users').doc(email).set({
+        'uid': email,
+        'email': email,
+        'password': hashedPassword, // Simpan yg sudah di-hash
+        'role': role,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+
+      // Simpan Sesi
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_email', email);
+
+      _currentUserData = {'uid': email, 'email': email, 'role': role};
+      notifyListeners();
+
       return null;
-    } on FirebaseAuthException catch (e) {
-      return e.message ?? "Gagal Register";
     } catch (e) {
-      return "Gagal Register: $e";
+      return "Error Register: $e";
     }
   }
 
-  // logout
+  // --- MANUAL LOGIN ---
+  Future<String?> login(String email, String password) async {
+    try {
+      final doc = await _firestore.collection('users').doc(email).get();
+
+      if (!doc.exists) {
+        return "Email tidak ditemukan.";
+      }
+
+      final data = doc.data()!;
+
+      // Hash input password dan bandingkan dengan database
+      String inputHash = _hashPassword(password);
+
+      if (data['password'] != inputHash) {
+        return "Password salah.";
+      }
+
+      // Login Sukses
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_email', email);
+
+      _currentUserData = data;
+      // notifyListeners akan memicu update UI tanpa crash circular dependency
+      notifyListeners();
+
+      return null;
+    } catch (e) {
+      return "Error Login: $e";
+    }
+  }
+
+  // --- MANUAL LOGOUT ---
   Future<void> logout() async {
-    await _auth.signOut();
-    _ref.invalidate(userRoleProvider);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+
+    _currentUserData = null;
     notifyListeners();
   }
 
-  // fungsi cek role user untuk membedakan dashborad admin dengan warga
-  Future<String> getUserRole() async {
-    User? user = _auth.currentUser;
-    if (user != null) {
-      try {
-        DocumentSnapshot doc = await _firestore
-            .collection('users')
-            .doc(user.uid)
-            .get();
-        if (doc.exists) {
-          String role = doc.get('role') ?? 'warga';
-          return role.toLowerCase();
-        }
-      } catch (e) {
-        print("Error ambil role: $e");
+  // --- CEK SESI AWAL ---
+  Future<void> checkLoginStatus() async {
+    if (_isSessionChecked) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final email = prefs.getString('user_email');
+
+    if (email != null) {
+      final doc = await _firestore.collection('users').doc(email).get();
+      if (doc.exists) {
+        _currentUserData = doc.data();
+      } else {
+        await prefs.clear();
+        _currentUserData = null;
       }
+    } else {
+      _currentUserData = null;
     }
-    return 'warga';
+
+    _isSessionChecked = true;
+    notifyListeners();
   }
 }

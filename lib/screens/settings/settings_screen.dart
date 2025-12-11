@@ -8,7 +8,6 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Login User information
     final user = ref.watch(authProvider).currentUser;
 
     return Scaffold(
@@ -17,33 +16,60 @@ class SettingsScreen extends ConsumerWidget {
         backgroundColor: Colors.green[100],
       ),
       body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 30),
         children: [
-          const SizedBox(height: 30),
-          const CircleAvatar(
-            radius: 40,
-            child: Icon(Icons.person, size: 40),
-          ),
-          const SizedBox(height: 10),
           Center(
-            child: Text(
-              user?.email ?? "Tamu",
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 40,
+                  backgroundColor: Colors.green[200],
+                  child: user?['email'] != null
+                      ? Text(
+                          user!['email']![0].toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.person, size: 40, color: Colors.white),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  user?['email'] ?? "Tamu",
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 30),
           const Divider(),
-          
-          // Tombol Logout
+
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text("Keluar Akun", style: TextStyle(color: Colors.red)),
+            title: const Text(
+              "Keluar Akun",
+              style: TextStyle(color: Colors.red),
+            ),
             onTap: () async {
+              // 1. Jalankan Logout Logic
               await ref.read(authProvider).logout();
-              if (!context.mounted) return;
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
+
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Anda telah keluar dari akun.")),
+                );
+
+                // 2. NAVIGASI PAKSA KE LOGIN DAN HAPUS SEMUA HISTORY
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  (route) => false, // False artinya hapus semua rute sebelumnya
+                );
+              }
             },
           ),
         ],
