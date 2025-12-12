@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// Import untuk CachedNetworkImage
-import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/report_model.dart';
 import '../../providers/report_provider.dart';
+import '../../core/utils/time_utils.dart';
+
+import '../dashboard/widgets/status_badge.dart';
+import '../dashboard/widgets/info_card.dart';
+import '../dashboard/widgets/info_row.dart';
+import '../dashboard/widgets/network_image_viewer.dart';
 import 'edit_report_screen.dart';
 
 class DetailScreen extends ConsumerWidget {
@@ -12,6 +16,7 @@ class DetailScreen extends ConsumerWidget {
 
   const DetailScreen({super.key, required this.report, required this.isAdmin});
 
+  // --- LOGIKA HAPUS LAPORAN ---
   Future<void> _deleteReport(BuildContext context, WidgetRef ref) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -36,9 +41,7 @@ class DetailScreen extends ConsumerWidget {
 
     if (confirm == true) {
       try {
-        // Menggunakan reportsActionProvider untuk delete
         await ref.read(reportsActionProvider).deleteReport(report.id!);
-
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -61,7 +64,7 @@ class DetailScreen extends ConsumerWidget {
     }
   }
 
-  // FUNGSI BARU UNTUK MENAMPILKAN GAMBAR FULL SIZE
+  // --- HELPER: TAMPILKAN GAMBAR FULL SCREEN ---
   void _showImageFullScreen(BuildContext context, String imageUrl) {
     Navigator.push(
       context,
@@ -77,30 +80,59 @@ class DetailScreen extends ConsumerWidget {
             ),
           ),
           body: Center(
-            // InteractiveViewer memungkinkan zoom/geser
             child: InteractiveViewer(
               panEnabled: true,
               minScale: 0.5,
               maxScale: 4.0,
-              // GANTI Image.network dengan CachedNetworkImage di sini
-              child: CachedNetworkImage(
+              child: NetworkImageViewer(
                 imageUrl: imageUrl,
-                fit: BoxFit.contain, // Menampilkan gambar full di tengah
-                placeholder: (context, url) => const Center(
-                  child: CircularProgressIndicator(color: Colors.white),
-                ),
-                errorWidget: (context, url, error) => const Center(
-                  child: Icon(
-                    Icons.broken_image,
-                    color: Colors.white,
-                    size: 50,
-                  ),
-                ),
+                fit: BoxFit.contain,
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  // --- HELPER: KARTU GAMBAR KECIL ---
+  Widget _imageCard({
+    required BuildContext context,
+    required String label,
+    required String? imageUrl,
+    required String emptyText,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.grey,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: imageUrl != null && imageUrl.isNotEmpty
+                ? GestureDetector(
+                    onTap: () => _showImageFullScreen(context, imageUrl),
+                    // Panggil Widget Viewer Bersih
+                    child: NetworkImageViewer(imageUrl: imageUrl),
+                  )
+                : Container(
+                    decoration: BoxDecoration(
+                      color: Colors.grey[100],
+                      border: Border.all(color: Colors.grey[300]!),
+                    ),
+                    child: Center(child: Text(emptyText)),
+                  ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -112,21 +144,12 @@ class DetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Detail Laporan'),
         backgroundColor: Colors.green[100],
-        actions: [
-          // Tombol delete hanya untuk admin
-          if (isAdmin)
-            IconButton(
-              onPressed: () => _deleteReport(context, ref),
-              icon: const Icon(Icons.delete_outline),
-              tooltip: 'Hapus Laporan',
-              color: Colors.red,
-            ),
-        ],
       ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // --- HEADER ---
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
@@ -141,7 +164,7 @@ class DetailScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      _buildStatusBadge(report.status),
+                      StatusBadge(status: report.status),
                       const Spacer(),
                       Text(
                         'ID: ${report.id?.substring(0, 8) ?? 'N/A'}',
@@ -170,6 +193,7 @@ class DetailScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // --- DESKRIPSI ---
                   const Text(
                     'Deskripsi Laporan',
                     style: TextStyle(
@@ -189,8 +213,9 @@ class DetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 24),
 
+                  // --- FOTO ---
                   const Text(
-                    'Foto Laporan / Hasil Pengerjaan (Tap untuk melihat full)',
+                    'Foto Laporan / Hasil Pengerjaan',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -198,176 +223,143 @@ class DetailScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  if (report.imageUrl.isNotEmpty)
-                    // GAMBAR DARI IMBBB (URL) DENGAN DETECTOR FULL SCREEN
-                    GestureDetector(
-                      onTap: () =>
-                          _showImageFullScreen(context, report.imageUrl),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        // GANTI Image.network dengan CachedNetworkImage di sini
-                        child: CachedNetworkImage(
-                          imageUrl: report.imageUrl,
-                          width: double.infinity,
-                          height:
-                              200, // Tambahkan tinggi tetap agar placeholder tidak melompat
-                          fit: BoxFit.cover,
-                          // Menggantikan loadingBuilder
-                          placeholder: (context, url) => Container(
-                            height: 200,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: Colors.grey[200],
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const CircularProgressIndicator(),
-                          ),
-                          // Menggantikan errorBuilder
-                          errorWidget: (context, url, error) => Container(
-                            height: 200,
-                            decoration: BoxDecoration(
-                              color: Colors.grey[200],
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.broken_image,
-                                    size: 50,
-                                    color: Colors.grey[400],
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Gagal memuat gambar',
-                                    style: TextStyle(color: Colors.grey[600]),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    Container(
-                      height: 200,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[100],
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey[300]!),
-                      ),
-                      child: Center(
-                        child: Text(
-                          'Tidak ada foto',
-                          style: TextStyle(color: Colors.grey[600]),
-                        ),
-                      ),
-                    ),
+                  _imageCard(
+                    context: context,
+                    label: 'Foto Sebelum (Pelapor)',
+                    imageUrl: report.imageUrl,
+                    emptyText: 'Belum ada foto pelapor',
+                  ),
+                  const SizedBox(height: 16),
+                  _imageCard(
+                    context: context,
+                    label: 'Foto Sesudah (Petugas)',
+                    imageUrl: report.completionImageUrl,
+                    emptyText: 'Belum ada foto hasil pengerjaan',
+                  ),
                   const SizedBox(height: 24),
 
-                  _buildInfoCard(
+                  // --- LOKASI ---
+                  InfoCard(
                     icon: Icons.location_on,
                     iconColor: Colors.red,
                     title: 'Lokasi Laporan',
                     children: [
-                      _buildInfoRow(
-                        'Latitude',
-                        report.latitude.toStringAsFixed(6),
+                      InfoRow(
+                        label: 'Latitude',
+                        value: report.latitude.toStringAsFixed(6),
                       ),
                       const SizedBox(height: 4),
-                      _buildInfoRow(
-                        'Longitude',
-                        report.longitude.toStringAsFixed(6),
+                      InfoRow(
+                        label: 'Longitude',
+                        value: report.longitude.toStringAsFixed(6),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
 
-                  _buildInfoCard(
+                  // --- WAKTU ---
+                  InfoCard(
                     icon: Icons.calendar_today,
                     iconColor: Colors.blue,
                     title: 'Waktu Pelaporan',
                     children: [
-                      _buildInfoRow(
-                        'Dilaporkan pada',
-                        _formatDateTime(report.createdAt),
+                      InfoRow(
+                        label: 'Dilaporkan pada',
+                        value: formatDateTime(report.createdAt),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
 
-                  // CATATAN PETUGAS (JIKA SUDAH SELESAI)
-                  if (report.officerNote != null &&
-                      report.officerNote!.isNotEmpty) ...[
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.amber[50],
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.amber[200]!, width: 2),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.assignment_turned_in,
-                                color: Colors.amber[800],
-                                size: 24,
-                              ),
-                              const SizedBox(width: 8),
-                              const Text(
-                                'Catatan Petugas',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            report.officerNote!,
-                            style: TextStyle(
-                              fontSize: 15,
-                              color: Colors.grey[800],
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
-                      ),
+                  // --- PENANGANAN ---
+                  if (report.handledAt != null) ...[
+                    const SizedBox(height: 12),
+                    InfoCard(
+                      icon: Icons.check_circle,
+                      iconColor: Colors.green,
+                      title: 'Waktu Ditangani',
+                      children: [
+                        InfoRow(
+                          label: 'Ditangani pada',
+                          value: formatDateTime(report.handledAt!),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
                   ],
 
-                  // TOMBOL EDIT HANYA UNTUK ADMIN/PETUGAS DAN STATUS PENDING
-                  if (isAdmin && isPending)
+                  const SizedBox(height: 24),
+
+                  // --- CATATAN PETUGAS ---
+                  if (report.officerNote?.isNotEmpty ?? false) ...[
+                    InfoCard(
+                      icon: Icons.assignment_turned_in,
+                      iconColor: Colors.amber[800]!,
+                      title: 'Catatan Petugas',
+                      children: [
+                        const SizedBox(height: 4),
+                        Text(
+                          report.officerNote!,
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: Colors.grey[800],
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
+                  // --- TOMBOL AKSI ADMIN ---
+                  if (isAdmin) ...[
+                    if (isPending)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    EditReportScreen(report: report),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.edit),
+                          label: const Text(
+                            'Tandai Laporan Selesai',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    const SizedBox(height: 12),
+
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  EditReportScreen(report: report),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.edit),
+                        onPressed: () => _deleteReport(context, ref),
+                        icon: const Icon(Icons.delete_outline),
                         label: const Text(
-                          'Tandai Laporan Selesai',
+                          'Hapus Laporan',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
+                          backgroundColor: Colors.red,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -375,9 +367,10 @@ class DetailScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  ],
 
-                  // INFORMASI STATUS UNTUK WARGA (Non-Admin)
-                  if (!isAdmin) ...[
+                  // --- STATUS WARGA ---
+                  if (!isAdmin)
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -402,8 +395,8 @@ class DetailScreen extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               isPending
-                                  ? 'Laporan Anda sedang menunggu ditangani oleh petugas'
-                                  : 'Laporan Anda telah selesai ditangani',
+                                  ? 'Menunggu penanganan petugas'
+                                  : 'Laporan selesai ditangani',
                               style: TextStyle(
                                 fontSize: 14,
                                 color: Colors.grey[800],
@@ -413,7 +406,6 @@ class DetailScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  ],
 
                   const SizedBox(height: 40),
                 ],
@@ -423,115 +415,5 @@ class DetailScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  // --- Utility Widgets dan Fungsi ---
-  Widget _buildStatusBadge(String status) {
-    // Memastikan status dibandingkan dengan huruf kecil (sudah diatasi di ReportModel)
-    final isCompleted = status == 'selesai';
-    final Color color = isCompleted ? Colors.green : Colors.orange;
-    final icon = isCompleted ? Icons.check_circle : Icons.pending;
-    final text = isCompleted ? 'SELESAI' : 'PENDING';
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withAlpha((255 * 0.15).round()),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color, width: 2),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoCard({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required List<Widget> children,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: iconColor, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 120,
-          child: Text(
-            label,
-            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
-          ),
-        ),
-        const Text(': ', style: TextStyle(fontSize: 13)),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-          ),
-        ),
-      ],
-    );
-  }
-
-  String _formatDateTime(DateTime date) {
-    final months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-
-    return '${date.day} ${months[date.month - 1]} ${date.year}, ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
   }
 }

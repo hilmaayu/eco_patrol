@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../providers/auth_provider.dart';
+import '../../controllers/auth_controller.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -12,58 +12,33 @@ class RegisterScreen extends ConsumerStatefulWidget {
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
+  final _confirmController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-
-  bool _isLoading = false;
-
-  Future<void> _handleRegister() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Password tidak sama!"),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isLoading = true);
-
-    final auth = ref.read(authProvider);
-    final error = await auth.register(
-      _emailController.text.trim(),
-      _passwordController.text.trim(),
-    );
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    if (error == null) {
-      // Sukses Register
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Akun berhasil dibuat! Silakan Login."),
-          backgroundColor: Colors.green,
-        ),
-      );
-      // Kembali ke halaman Login
-      Navigator.of(context).pop();
-    } else {
-      // Gagal
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Gagal Daftar: $error"),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
+    final state = ref.watch(authControllerProvider);
+    final isLoading = state.isLoading;
+
+    ref.listen(authControllerProvider, (previous, next) {
+      if (next.hasError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Error: ${next.error}"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      } else if (next is AsyncData && !next.isLoading) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Akun berhasil dibuat! Silakan Login."),
+            backgroundColor: Colors.green,
+          ),
+        );
+        Navigator.pop(context);
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(title: const Text("Daftar Akun Baru")),
       body: Center(
@@ -72,63 +47,94 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           child: Form(
             key: _formKey,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Icon(Icons.person_add, size: 80, color: Colors.green),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 const Text(
                   "Buat Akun Eco Patrol",
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 32),
 
-                // Email
                 TextFormField(
                   controller: _emailController,
                   decoration: const InputDecoration(
                     labelText: "Email",
                     border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.email_outlined),
                   ),
-                  validator: (val) => val!.isEmpty ? "Email wajib diisi" : null,
+                  validator: (val) => val!.isEmpty ? "Wajib diisi" : null,
                 ),
                 const SizedBox(height: 16),
 
-                // Password
                 TextFormField(
                   controller: _passwordController,
                   obscureText: true,
                   decoration: const InputDecoration(
                     labelText: "Password",
                     border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.lock_outline),
                   ),
                   validator: (val) => val!.length < 6 ? "Min 6 karakter" : null,
                 ),
                 const SizedBox(height: 16),
 
-                // Konfirmasi Password
                 TextFormField(
-                  controller: _confirmPasswordController,
+                  controller: _confirmController,
                   obscureText: true,
                   decoration: const InputDecoration(
                     labelText: "Ulangi Password",
                     border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.lock_reset),
                   ),
-                  validator: (val) => val!.isEmpty ? "Wajib diisi" : null,
+                  validator: (val) => val != _passwordController.text
+                      ? "Password tidak sama"
+                      : null,
                 ),
-                const SizedBox(height: 24),
-
-                // Tombol Daftar
-                ElevatedButton(
-                  onPressed: _isLoading ? null : _handleRegister,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                const SizedBox(height: 30),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: isLoading
+                        ? null
+                        : () {
+                            if (_formKey.currentState!.validate()) {
+                              ref
+                                  .read(authControllerProvider.notifier)
+                                  .register(
+                                    _emailController.text.trim(),
+                                    _passwordController.text.trim(),
+                                  );
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 2,
+                    ),
+                    child: isLoading
+                        ? const SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
+                            ),
+                          )
+                        : const Text(
+                            "DAFTAR SEKARANG",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
                   ),
-                  child: _isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text("DAFTAR SEKARANG"),
                 ),
               ],
             ),

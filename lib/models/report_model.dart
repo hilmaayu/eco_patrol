@@ -5,10 +5,12 @@ class ReportModel {
   final String title;
   final String description;
   final String imageUrl;
+  final String? completionImageUrl;
   final double latitude;
   final double longitude;
   final String status;
   final DateTime createdAt;
+  final DateTime? handledAt;
   final String? officerNote;
   final String? reporterUid;
 
@@ -17,18 +19,27 @@ class ReportModel {
     required this.title,
     required this.description,
     required this.imageUrl,
+    this.completionImageUrl,
     required this.latitude,
     required this.longitude,
     required this.status,
     required this.createdAt,
+    this.handledAt,
     this.officerNote,
     this.reporterUid,
   });
 
+  /// Factory untuk membuat ReportModel dari snapshot Firestore
   factory ReportModel.fromSnapshot(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
   ) {
-    final data = snapshot.data()!;
+    final data = snapshot.data();
+
+    // Safety check: jika data null, return object dummy/error atau handle
+    if (data == null) {
+      throw Exception("Document ${snapshot.id} kosong");
+    }
+
     final rawStatus = data['status'] ?? 'pending';
 
     return ReportModel(
@@ -36,10 +47,13 @@ class ReportModel {
       title: data['title'] ?? 'Judul Tidak Ada',
       description: data['description'] ?? 'Deskripsi tidak tersedia.',
       imageUrl: data['imageUrl'] ?? '',
+      completionImageUrl: data['completionImageUrl'],
       latitude: (data['latitude'] as num?)?.toDouble() ?? 0.0,
       longitude: (data['longitude'] as num?)?.toDouble() ?? 0.0,
       status: rawStatus.toString().toLowerCase(),
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      // Safety check untuk Timestamp agar tidak crash jika null
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      handledAt: (data['handledAt'] as Timestamp?)?.toDate(),
       officerNote: data['officerNote'],
       reporterUid: data['reporterUid'],
     );
@@ -47,10 +61,11 @@ class ReportModel {
 
   /// Konversi ReportModel menjadi Map untuk disimpan ke Firestore.
   Map<String, dynamic> toMap() {
-    return {
+    final map = <String, dynamic>{
       'title': title,
       'description': description,
       'imageUrl': imageUrl,
+      'completionImageUrl': completionImageUrl,
       'latitude': latitude,
       'longitude': longitude,
       'status': status.toLowerCase(),
@@ -58,5 +73,12 @@ class ReportModel {
       'officerNote': officerNote,
       'reporterUid': reporterUid,
     };
+
+    // hanya simpan handledAt jika tidak null
+    if (handledAt != null) {
+      map['handledAt'] = Timestamp.fromDate(handledAt!);
+    }
+
+    return map;
   }
 }

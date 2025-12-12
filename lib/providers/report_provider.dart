@@ -30,30 +30,25 @@ class CreateReportNotifier extends AsyncNotifier<void> {
       final imgService = ref.read(imgBBServiceProvider);
 
       // --- KOMPRESI GAMBAR SEBELUM UPLOAD ---
-      // Tentukan path sementara untuk menyimpan file yang sudah dikompresi
       final targetPath = '${imageFile.path}_compressed.jpg';
 
-      // Lakukan kompresi
-      final XFile?
-      compressedXFile = await FlutterImageCompress.compressAndGetFile(
-        imageFile.absolute.path,
-        targetPath,
-        quality:
-            75,
-        minWidth:
-            1080,
-        minHeight: 1080,
-      );
+      final XFile? compressedXFile =
+          await FlutterImageCompress.compressAndGetFile(
+            imageFile.absolute.path,
+            targetPath,
+            quality: 75,
+            minWidth: 1080,
+            minHeight: 1080,
+          );
 
       if (compressedXFile == null) {
         state = AsyncError("Gagal mengompresi gambar", StackTrace.current);
         return false;
       }
 
-      // Konversi XFile yang dikompresi kembali menjadi dart:io/File
       final File compressedFile = File(compressedXFile.path);
 
-      //UPLOAD GAMBAR YANG SUDAH DIKOMPRESI ke ImgBB
+      // UPLOAD GAMBAR YANG SUDAH DIKOMPRESI ke ImgBB
       final String? imageUrl = await imgService.uploadImage(compressedFile);
 
       if (imageUrl == null) {
@@ -67,10 +62,12 @@ class CreateReportNotifier extends AsyncNotifier<void> {
         title: title,
         description: description,
         imageUrl: imageUrl,
+        completionImageUrl: null,
         latitude: latitude,
         longitude: longitude,
         status: 'pending',
         createdAt: DateTime.now(),
+        handledAt: null,
         officerNote: null,
         reporterUid: userId,
       );
@@ -104,21 +101,22 @@ class ReportsActionNotifier {
     if (updatedReport.id == null) {
       throw Exception("Report ID tidak boleh null saat update.");
     }
-    
+
     final Map<String, dynamic> dataToUpdate = {
-      'status': updatedReport.status, 
+      'status': updatedReport.status,
       'officerNote': updatedReport.officerNote,
-      'imageUrl': updatedReport.imageUrl, 
-      'updatedAt': Timestamp.now(), 
+      'completionImageUrl': updatedReport.completionImageUrl,
+      'handledAt': Timestamp.now(), // waktu ditangani
+      'updatedAt': Timestamp.now(),
     };
-    
+
     await _firestore
         .collection('reports')
         .doc(updatedReport.id!)
         .update(dataToUpdate);
 
-    ref.invalidate(reportsProvider); 
-    ref.invalidate(myReportsProvider);    
+    ref.invalidate(reportsProvider);
+    ref.invalidate(myReportsProvider);
   }
 
   // fungsi delete
@@ -128,5 +126,5 @@ class ReportsActionNotifier {
 }
 
 final reportsActionProvider = Provider<ReportsActionNotifier>((ref) {
-  return ReportsActionNotifier(ref); 
+  return ReportsActionNotifier(ref);
 });
