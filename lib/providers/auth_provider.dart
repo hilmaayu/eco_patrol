@@ -1,17 +1,15 @@
 import 'dart:convert';
-import 'package:crypto/crypto.dart'; // Pastikan sudah 'flutter pub add crypto'
+import 'package:crypto/crypto.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// HAPUS userRoleProvider DISINI KARENA BIKIN ERROR CIRCULAR
 final authProvider = ChangeNotifierProvider.autoDispose<AuthProvider>((ref) {
   return AuthProvider(ref);
 });
 
 class AuthProvider with ChangeNotifier {
-  // Ref sudah tidak disimpan karena tidak dipakai lagi untuk invalidate
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   Map<String, dynamic>? _currentUserData;
@@ -25,8 +23,8 @@ class AuthProvider with ChangeNotifier {
 
   // --- HELPER HASH PASSWORD ---
   String _hashPassword(String password) {
-    var bytes = utf8.encode(password); // Convert ke bytes
-    var digest = sha256.convert(bytes); // Hash dengan SHA-256
+    var bytes = utf8.encode(password);
+    var digest = sha256.convert(bytes);
     return digest.toString();
   }
 
@@ -49,7 +47,7 @@ class AuthProvider with ChangeNotifier {
       await _firestore.collection('users').doc(email).set({
         'uid': email,
         'email': email,
-        'password': hashedPassword, // Simpan yg sudah di-hash
+        'password': hashedPassword,
         'role': role,
         'created_at': DateTime.now().toIso8601String(),
       });

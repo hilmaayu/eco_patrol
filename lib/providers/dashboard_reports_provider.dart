@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/report_model.dart';
 import 'reports_provider.dart';
-import 'auth_provider.dart'; // Import auth provider
+import 'auth_provider.dart';
 
 final dashboardReportsProvider = FutureProvider<List<ReportModel>>((ref) async {
   // Langsung ambil auth state

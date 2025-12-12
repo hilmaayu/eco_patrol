@@ -17,12 +17,12 @@ class ReportService {
       title: title,
       description: description,
       imageUrl: imageUrl,
-      completionImageUrl: null, // belum ada foto admin
+      completionImageUrl: null,
       latitude: latitude,
       longitude: longitude,
       status: 'pending',
       createdAt: DateTime.now(),
-      handledAt: null, // laporan baru belum ditangani
+      handledAt: null,
       officerNote: null,
       reporterUid: userId,
     );
@@ -59,21 +59,19 @@ class ReportService {
 
   /// Update status laporan
   Future<void> updateReportStatus(String reportId, String status) async {
-    // Penting: gunakan Map<String, dynamic> agar bisa menambahkan Timestamp
     final Map<String, dynamic> updateData = {'status': status};
     if (status.toLowerCase() == 'selesai') {
-      updateData['handledAt'] = Timestamp.now(); // waktu ditangani
+      updateData['handledAt'] = Timestamp.now();
     }
     await _firestore.collection('reports').doc(reportId).update(updateData);
   }
 
-  /// Menambah catatan petugas (opsional dengan foto sesudah)
+  /// Menambah catatan petugas
   Future<void> addOfficerNote(
     String reportId,
     String note, {
     String? completionImageUrl,
   }) async {
-    // Penting: Map<String, dynamic> untuk Timestamp dan optional String
     final Map<String, dynamic> updateData = {
       'officerNote': note,
       'status': 'selesai',

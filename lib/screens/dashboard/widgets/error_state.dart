@@ -39,8 +39,6 @@ class ErrorState extends StatelessWidget {
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () {
-                // HAPUS invalidasi userRoleProvider
-                // Cukup refresh dashboard provider saja
                 ref.invalidate(dashboardReportsProvider);
               },
               icon: const Icon(Icons.refresh),

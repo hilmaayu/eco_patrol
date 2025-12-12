@@ -4,15 +4,15 @@ class ReportModel {
   final String? id;
   final String title;
   final String description;
-  final String imageUrl; // foto dari pelapor
-  final String? completionImageUrl; // foto hasil pengerjaan dari admin/petugas
+  final String imageUrl;
+  final String? completionImageUrl;
   final double latitude;
   final double longitude;
   final String status;
-  final DateTime createdAt; // waktu pelaporan
-  final DateTime? handledAt; // waktu ditangani (opsional)
+  final DateTime createdAt;
+  final DateTime? handledAt;
   final String? officerNote;
-  final String? reporterUid; // Diisi Email pelapor (karena Auth Manual)
+  final String? reporterUid;
 
   ReportModel({
     this.id,
@@ -48,7 +48,6 @@ class ReportModel {
       description: data['description'] ?? 'Deskripsi tidak tersedia.',
       imageUrl: data['imageUrl'] ?? '',
       completionImageUrl: data['completionImageUrl'],
-      // Menggunakan num? agar aman jika Firestore menyimpan sebagai int atau double
       latitude: (data['latitude'] as num?)?.toDouble() ?? 0.0,
       longitude: (data['longitude'] as num?)?.toDouble() ?? 0.0,
       status: rawStatus.toString().toLowerCase(),

@@ -1,4 +1,4 @@
-import 'dart:io'; // 1. TAMBAHKAN IMPORT INI
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +10,6 @@ import 'package:eco_patrol/providers/auth_provider.dart';
 import 'package:eco_patrol/screens/auth/login_screen.dart';
 import 'package:eco_patrol/screens/dashboard/dashboard_screen.dart';
 
-// 2. TAMBAHKAN CLASS INI DI PALING BAWAH FILE (ATAU DI ATAS MAIN)
 class MyHttpOverrides extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) {
@@ -32,7 +31,7 @@ void main() async {
   // Inisialisasi SharedPreferences
   final prefs = await SharedPreferences.getInstance();
 
-  // 3. AKTIFKAN BYPASS SERTIFIKAT DISINI
+  // AKTIFKAN BYPASS
   HttpOverrides.global = MyHttpOverrides();
 
   // ProviderScope
@@ -45,7 +44,7 @@ class MyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 1. Panggil fungsi cek sesi saat aplikasi mulai
+    // Panggil fungsi cek sesi saat aplikasi mulai
     ref.read(authProvider.notifier).checkLoginStatus();
 
     final authState = ref.watch(authProvider);

@@ -8,16 +8,11 @@ class EmptyState extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Hapus RefreshIndicator disini karena sudah ada di parent (DashboardScreen)
-
-    // Gunakan LayoutBuilder untuk mengetahui sisa ruang di layar
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
-          // Tetap 'AlwaysScrollable' agar fitur Pull-to-Refresh di dashboard tetap jalan
           physics: const AlwaysScrollableScrollPhysics(),
           child: ConstrainedBox(
-            // Paksa tinggi konten minimal setinggi sisa layar yang tersedia
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Center(
               child: Column(
@@ -25,7 +20,7 @@ class EmptyState extends ConsumerWidget {
                 children: [
                   Icon(
                     isAdmin ? Icons.admin_panel_settings : Icons.dashboard,
-                    size: 80, // Sedikit diperkecil agar proporsional
+                    size: 80,
                     color: Colors.green[300],
                   ),
                   const SizedBox(height: 20),

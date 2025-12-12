@@ -1,14 +1,9 @@
-// lib/screens/report/add_report_screen.dart
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-
-import '../../models/report_model.dart';
-import '../../providers/auth_provider.dart';
-import '../../services/api/imgbb_service.dart';
+import '../../controllers/add_report_controller.dart';
 
 class AddReportScreen extends ConsumerStatefulWidget {
   const AddReportScreen({super.key});
@@ -20,332 +15,169 @@ class AddReportScreen extends ConsumerStatefulWidget {
 class _AddReportScreenState extends ConsumerState<AddReportScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
-  final _descriptionController = TextEditingController();
-
+  final _descController = TextEditingController();
   File? _imageFile;
-  Position? _currentLocation;
-
-  bool _isLocationLoading = false;
-  bool _isSubmitting = false;
-
-  @override
-  void dispose() {
-    _titleController.dispose();
-    _descriptionController.dispose();
-    super.dispose();
-  }
-
-  // --- FUNGSI PILIH GAMBAR + KOMPRESI ---
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final selectedSource = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Pilih dari Galeri'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera),
-              title: const Text('Ambil dari Kamera'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (selectedSource == null) return;
-
-    // TAMBAHKAN PARAMETER KOMPRESI DISINI
-    final pickedFile = await picker.pickImage(
-      source: selectedSource,
-      maxWidth: 1080, // Batasi lebar maks 1080px
-      maxHeight: 1080, // Batasi tinggi maks 1080px
-      imageQuality: 70, // Turunkan kualitas JPEG ke 70%
-    );
-
-    if (pickedFile != null) {
-      setState(() => _imageFile = File(pickedFile.path));
-    }
-  }
-
-  void _clearImage() => setState(() => _imageFile = null);
-
-  void _clearLocation() {
-    setState(() => _currentLocation = null);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lokasi berhasil dibatalkan.')),
-      );
-    }
-  }
-
-  Future<void> _tagLocation() async {
-    setState(() => _isLocationLoading = true);
-
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('GPS harus diaktifkan.')));
-      }
-      setState(() => _isLocationLoading = false);
-      return;
-    }
-
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Izin lokasi ditolak.')));
-        }
-        setState(() => _isLocationLoading = false);
-        return;
-      }
-    }
-
-    try {
-      final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
-      setState(() => _currentLocation = position);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Lokasi berhasil ditandai!')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Gagal mengambil lokasi: $e')));
-      }
-    } finally {
-      setState(() => _isLocationLoading = false);
-    }
-  }
-
-  Future<void> _submitReport() async {
-    if (_formKey.currentState!.validate() &&
-        _imageFile != null &&
-        _currentLocation != null) {
-      setState(() => _isSubmitting = true);
-
-      try {
-        // Upload Gambar (Service ini sudah otomatis mengubah domain ke .com)
-        final imgbbUrl = await ImgBBService().uploadImage(_imageFile!);
-
-        if (imgbbUrl == null) {
-          throw Exception('Gagal upload gambar ke ImgBB.');
-        }
-
-        final currentUser = ref.read(authProvider).currentUser;
-        if (currentUser == null) {
-          throw Exception('Pengguna belum login.');
-        }
-
-        // Ambil UID dari Map manual
-        final userId = currentUser['uid'];
-
-        final reportModel = ReportModel(
-          title: _titleController.text,
-          description: _descriptionController.text,
-          imageUrl: imgbbUrl, // URL ini sekarang sudah aman (.com)
-          completionImageUrl: null,
-          latitude: _currentLocation!.latitude,
-          longitude: _currentLocation!.longitude,
-          status: 'pending',
-          createdAt: DateTime.now(),
-          handledAt: null,
-          officerNote: null,
-          reporterUid: userId,
-        );
-
-        await FirebaseFirestore.instance
-            .collection('reports')
-            .add(reportModel.toMap());
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Laporan berhasil dibuat!')),
-          );
-          Navigator.of(context).pop();
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Gagal membuat laporan: $e')));
-        }
-      } finally {
-        setState(() => _isSubmitting = false);
-      }
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Harap lengkapi Judul, Deskripsi, Foto, dan Lokasi.'),
-          ),
-        );
-      }
-    }
-  }
+  Position? _location;
 
   @override
   Widget build(BuildContext context) {
+    final state = ref.watch(addReportControllerProvider);
+    final isLoading = state.isLoading;
+
+    ref.listen(addReportControllerProvider, (prev, next) {
+      if (next.hasError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${next.error}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    });
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Buat Laporan Baru')),
+      appBar: AppBar(title: const Text('Buat Laporan')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Judul
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(
-                  labelText: 'Judul Laporan',
+                  labelText: 'Judul',
                   border: OutlineInputBorder(),
                 ),
-                validator: (value) => (value == null || value.isEmpty)
-                    ? 'Judul tidak boleh kosong'
-                    : null,
+                validator: (val) => val!.isEmpty ? 'Wajib diisi' : null,
               ),
               const SizedBox(height: 16),
-
-              // Deskripsi
               TextFormField(
-                controller: _descriptionController,
+                controller: _descController,
                 decoration: const InputDecoration(
-                  labelText: 'Deskripsi Detail',
+                  labelText: 'Deskripsi',
                   border: OutlineInputBorder(),
                 ),
-                maxLines: 4,
-                validator: (value) => (value == null || value.isEmpty)
-                    ? 'Deskripsi tidak boleh kosong'
-                    : null,
+                maxLines: 3,
+                validator: (val) => val!.isEmpty ? 'Wajib diisi' : null,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
 
-              // Foto
+              // Image Picker
               _imageFile == null
-                  ? Container(
-                      height: 200,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Center(
-                        child: TextButton.icon(
-                          onPressed: _pickImage,
-                          icon: const Icon(Icons.camera_alt),
-                          label: const Text('Ambil Foto Laporan'),
-                        ),
-                      ),
+                  ? OutlinedButton.icon(
+                      onPressed: () => _showPicker(context),
+                      icon: const Icon(Icons.camera_alt),
+                      label: const Text('Ambil Foto'),
                     )
                   : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Image.file(
-                          _imageFile!,
-                          height: 200,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            TextButton.icon(
-                              onPressed: _pickImage,
-                              icon: const Icon(Icons.refresh),
-                              label: const Text('Ganti Foto'),
-                            ),
-                            const SizedBox(width: 8),
-                            TextButton.icon(
-                              onPressed: _clearImage,
-                              icon: const Icon(Icons.close, color: Colors.red),
-                              label: const Text(
-                                'Hapus Foto',
-                                style: TextStyle(color: Colors.red),
-                              ),
-                            ),
-                          ],
+                        Image.file(_imageFile!, height: 200, fit: BoxFit.cover),
+                        TextButton(
+                          onPressed: () => setState(() => _imageFile = null),
+                          child: const Text(
+                            'Hapus Foto',
+                            style: TextStyle(color: Colors.red),
+                          ),
                         ),
                       ],
                     ),
-              const SizedBox(height: 24),
 
-              // Lokasi
+              const SizedBox(height: 10),
+
+              // GPS
               ListTile(
+                contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.location_on),
-                title: const Text('Lokasi Laporan'),
-                subtitle: Text(
-                  _currentLocation == null
-                      ? 'Lokasi belum ditandai'
-                      : 'Lat: ${_currentLocation!.latitude.toStringAsFixed(4)}, '
-                            'Long: ${_currentLocation!.longitude.toStringAsFixed(4)}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                title: Text(
+                  _location == null
+                      ? 'Lokasi belum diambil'
+                      : 'Lat: ${_location!.latitude}, Long: ${_location!.longitude}',
                 ),
-                trailing: _isLocationLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : _currentLocation == null
-                    ? ElevatedButton(
-                        onPressed: _tagLocation,
-                        child: const Text('Tag Lokasi Terkini'),
-                      )
-                    : TextButton.icon(
-                        onPressed: _clearLocation,
-                        icon: const Icon(Icons.close, color: Colors.red),
-                        label: const Text(
-                          'Batal',
-                          style: TextStyle(color: Colors.red),
-                        ),
-                      ),
+                trailing: IconButton(
+                  icon: const Icon(Icons.my_location),
+                  onPressed: () async {
+                    final pos = await ref
+                        .read(addReportControllerProvider.notifier)
+                        .getCurrentLocation();
+                    if (pos != null) setState(() => _location = pos);
+                  },
+                ),
               ),
-              const SizedBox(height: 32),
 
-              // Submit
+              const SizedBox(height: 30),
               ElevatedButton(
-                onPressed: _isSubmitting || _isLocationLoading
+                onPressed: isLoading
                     ? null
-                    : _submitReport,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
-                ),
-                child: _isSubmitting
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : const Text(
-                        'Kirim Laporan',
-                        style: TextStyle(fontSize: 18),
-                      ),
+                    : () async {
+                        if (_formKey.currentState!.validate() &&
+                            _imageFile != null &&
+                            _location != null) {
+                          final success = await ref
+                              .read(addReportControllerProvider.notifier)
+                              .submitReport(
+                                title: _titleController.text,
+                                description: _descController.text,
+                                imageFile: _imageFile!,
+                                location: _location!,
+                              );
+                          if (success && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Berhasil!'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                            Navigator.pop(context);
+                          }
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Lengkapi data!')),
+                          );
+                        }
+                      },
+                child: isLoading
+                    ? const CircularProgressIndicator()
+                    : const Text('KIRIM LAPORAN'),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showPicker(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo),
+              title: const Text('Galeri'),
+              onTap: () async {
+                Navigator.pop(context);
+                final f = await ref
+                    .read(addReportControllerProvider.notifier)
+                    .pickImage(ImageSource.gallery);
+                if (f != null) setState(() => _imageFile = f);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera),
+              title: const Text('Kamera'),
+              onTap: () async {
+                Navigator.pop(context);
+                final f = await ref
+                    .read(addReportControllerProvider.notifier)
+                    .pickImage(ImageSource.camera);
+                if (f != null) setState(() => _imageFile = f);
+              },
+            ),
+          ],
         ),
       ),
     );

@@ -1,14 +1,13 @@
-// lib/screens/report/detail_report_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// Hapus CachedNetworkImage, kita pakai native Image.network agar lebih ringan & kompatibel
 import '../../models/report_model.dart';
 import '../../providers/report_provider.dart';
 import '../../core/utils/time_utils.dart';
-// Import Widget Modular
+
 import '../dashboard/widgets/status_badge.dart';
 import '../dashboard/widgets/info_card.dart';
 import '../dashboard/widgets/info_row.dart';
+import '../dashboard/widgets/network_image_viewer.dart';
 import 'edit_report_screen.dart';
 
 class DetailScreen extends ConsumerWidget {
@@ -65,39 +64,7 @@ class DetailScreen extends ConsumerWidget {
     }
   }
 
-  // --- WIDGET GAMBAR (Versi Bersih Tanpa Proxy) ---
-  Widget _buildNetworkImage(String url, {BoxFit fit = BoxFit.cover}) {
-    return Image.network(
-      url,
-      fit: fit,
-      // Gunakan loading builder bawaan
-      loadingBuilder: (context, child, loadingProgress) {
-        if (loadingProgress == null) return child;
-        return Container(
-          color: Colors.grey[200],
-          child: const Center(child: CircularProgressIndicator()),
-        );
-      },
-      // Gunakan error builder bawaan
-      errorBuilder: (context, error, stackTrace) {
-        return Container(
-          color: Colors.grey[200],
-          child: const Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.broken_image, size: 40, color: Colors.grey),
-              SizedBox(height: 4),
-              Text(
-                "Gagal Load",
-                style: TextStyle(fontSize: 10, color: Colors.grey),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
+  // --- HELPER: TAMPILKAN GAMBAR FULL SCREEN ---
   void _showImageFullScreen(BuildContext context, String imageUrl) {
     Navigator.push(
       context,
@@ -117,7 +84,10 @@ class DetailScreen extends ConsumerWidget {
               panEnabled: true,
               minScale: 0.5,
               maxScale: 4.0,
-              child: _buildNetworkImage(imageUrl, fit: BoxFit.contain),
+              child: NetworkImageViewer(
+                imageUrl: imageUrl,
+                fit: BoxFit.contain,
+              ),
             ),
           ),
         ),
@@ -125,6 +95,7 @@ class DetailScreen extends ConsumerWidget {
     );
   }
 
+  // --- HELPER: KARTU GAMBAR KECIL ---
   Widget _imageCard({
     required BuildContext context,
     required String label,
@@ -149,7 +120,8 @@ class DetailScreen extends ConsumerWidget {
             child: imageUrl != null && imageUrl.isNotEmpty
                 ? GestureDetector(
                     onTap: () => _showImageFullScreen(context, imageUrl),
-                    child: _buildNetworkImage(imageUrl),
+                    // Panggil Widget Viewer Bersih
+                    child: NetworkImageViewer(imageUrl: imageUrl),
                   )
                 : Container(
                     decoration: BoxDecoration(
@@ -172,13 +144,12 @@ class DetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Detail Laporan'),
         backgroundColor: Colors.green[100],
-        // Tombol delete sudah dipindah ke bawah
       ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Section
+            // --- HEADER ---
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
@@ -193,7 +164,7 @@ class DetailScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      StatusBadge(status: report.status), // Widget Import
+                      StatusBadge(status: report.status),
                       const Spacer(),
                       Text(
                         'ID: ${report.id?.substring(0, 8) ?? 'N/A'}',
@@ -222,7 +193,7 @@ class DetailScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Deskripsi
+                  // --- DESKRIPSI ---
                   const Text(
                     'Deskripsi Laporan',
                     style: TextStyle(
@@ -242,7 +213,7 @@ class DetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 24),
 
-                  // Foto Laporan
+                  // --- FOTO ---
                   const Text(
                     'Foto Laporan / Hasil Pengerjaan',
                     style: TextStyle(
@@ -267,7 +238,7 @@ class DetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 24),
 
-                  // Lokasi
+                  // --- LOKASI ---
                   InfoCard(
                     icon: Icons.location_on,
                     iconColor: Colors.red,
@@ -286,7 +257,7 @@ class DetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
 
-                  // Waktu Pelaporan
+                  // --- WAKTU ---
                   InfoCard(
                     icon: Icons.calendar_today,
                     iconColor: Colors.blue,
@@ -299,7 +270,7 @@ class DetailScreen extends ConsumerWidget {
                     ],
                   ),
 
-                  // Waktu Ditangani
+                  // --- PENANGANAN ---
                   if (report.handledAt != null) ...[
                     const SizedBox(height: 12),
                     InfoCard(
@@ -317,7 +288,7 @@ class DetailScreen extends ConsumerWidget {
 
                   const SizedBox(height: 24),
 
-                  // Catatan Petugas
+                  // --- CATATAN PETUGAS ---
                   if (report.officerNote?.isNotEmpty ?? false) ...[
                     InfoCard(
                       icon: Icons.assignment_turned_in,
@@ -338,9 +309,8 @@ class DetailScreen extends ConsumerWidget {
                     const SizedBox(height: 24),
                   ],
 
-                  // --- BAGIAN TOMBOL AKSI ADMIN ---
+                  // --- TOMBOL AKSI ADMIN ---
                   if (isAdmin) ...[
-                    // 1. Tombol Tandai Selesai (Hanya jika Pending)
                     if (isPending)
                       SizedBox(
                         width: double.infinity,
@@ -375,7 +345,6 @@ class DetailScreen extends ConsumerWidget {
 
                     const SizedBox(height: 12),
 
-                    // 2. Tombol Hapus Laporan (Di Bawah)
                     SizedBox(
                       width: double.infinity,
                       height: 50,
@@ -400,7 +369,7 @@ class DetailScreen extends ConsumerWidget {
                     ),
                   ],
 
-                  // Informasi status untuk warga (Non-Admin)
+                  // --- STATUS WARGA ---
                   if (!isAdmin)
                     Container(
                       padding: const EdgeInsets.all(16),

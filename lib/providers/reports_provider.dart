@@ -3,7 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/report_model.dart';
 import 'auth_provider.dart';
 
-// 1. Provider untuk stream SEMUA laporan (Untuk Admin) -> AMAN
+// 1. Provider untuk stream SEMUA laporan
 final reportsProvider = StreamProvider<List<ReportModel>>((ref) {
   return FirebaseFirestore.instance
       .collection('reports')
@@ -16,11 +16,11 @@ final reportsProvider = StreamProvider<List<ReportModel>>((ref) {
       });
 });
 
-// 2. Provider untuk laporan SAYA (Untuk Warga) -> AMAN
+// 2. Provider untuk laporan Untuk Warga
 final myReportsProvider = StreamProvider<List<ReportModel>>((ref) {
   final auth = ref.watch(authProvider);
 
-  // Ambil UID dari Map manual (sudah benar)
+  // Ambil UID dari Map manual
   final userUid = auth.currentUser?['uid'];
 
   if (userUid == null) return Stream.value([]);
@@ -37,14 +37,12 @@ final myReportsProvider = StreamProvider<List<ReportModel>>((ref) {
       });
 });
 
-// 3. userRoleProvider -> KITA HAPUS (Karena sudah tidak dipakai & sumber error)
-
-// 4. Provider Summary -> KITA UPDATE LOGICNYA
+// 4. Provider Summary
 final reportsSummaryProvider = Provider<Map<String, int>>((ref) {
   // Ambil auth state langsung
   final auth = ref.watch(authProvider);
 
-  // Ambil role langsung dari Map currentUser (tanpa fungsi getUserRole)
+  // Ambil role langsung dari Map currentUser
   final userRole = auth.currentUser?['role'] ?? 'warga';
 
   // Pilih stream berdasarkan role

@@ -61,13 +61,13 @@ class CreateReportNotifier extends AsyncNotifier<void> {
         id: null,
         title: title,
         description: description,
-        imageUrl: imageUrl, // foto pelapor
-        completionImageUrl: null, // belum ada foto admin
+        imageUrl: imageUrl,
+        completionImageUrl: null,
         latitude: latitude,
         longitude: longitude,
         status: 'pending',
         createdAt: DateTime.now(),
-        handledAt: null, // laporan baru belum ditangani
+        handledAt: null,
         officerNote: null,
         reporterUid: userId,
       );

@@ -1,4 +1,3 @@
-// lib/screens/dashboard/dashboard_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/report_model.dart';
@@ -19,7 +18,6 @@ class DashboardScreen extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     final currentUser = auth.currentUser;
 
-    // AMBIL ROLE LANGSUNG DARI SINI
     final String userRole = currentUser?['role'] ?? 'warga';
 
     final reportsListAsync = ref.watch(dashboardReportsProvider);
@@ -40,7 +38,6 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      // Logic body disederhanakan, tidak perlu userRoleAsync.when
       body: reportsListAsync.when(
         loading: () => _buildLoadingState(),
         error: (error, stack) => ErrorState(error: error, ref: ref),
@@ -48,7 +45,7 @@ class DashboardScreen extends ConsumerWidget {
           return _buildDashboardContent(
             context,
             reports,
-            userRole, // Kirim string role langsung
+            userRole,
             currentUser?['uid'] ?? '',
             ref,
           );
@@ -58,7 +55,6 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  // Ubah parameter jadi String biasa
   Widget _buildFloatingActionButton(String userRole, BuildContext context) {
     if (userRole == 'admin') {
       return const SizedBox.shrink();
@@ -105,10 +101,7 @@ class DashboardScreen extends ConsumerWidget {
 
     return Column(
       children: [
-        // Summary statistik
         const SummaryCard(),
-
-        // Header chip role + total
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
