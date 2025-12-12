@@ -35,6 +35,7 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
     super.dispose();
   }
 
+  // --- FUNGSI PILIH GAMBAR + KOMPRESI ---
   Future<void> _pickImage() async {
     final picker = ImagePicker();
     final selectedSource = await showModalBottomSheet<ImageSource>(
@@ -60,7 +61,14 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
 
     if (selectedSource == null) return;
 
-    final pickedFile = await picker.pickImage(source: selectedSource);
+    // TAMBAHKAN PARAMETER KOMPRESI DISINI
+    final pickedFile = await picker.pickImage(
+      source: selectedSource,
+      maxWidth: 1080, // Batasi lebar maks 1080px
+      maxHeight: 1080, // Batasi tinggi maks 1080px
+      imageQuality: 70, // Turunkan kualitas JPEG ke 70%
+    );
+
     if (pickedFile != null) {
       setState(() => _imageFile = File(pickedFile.path));
     }
@@ -134,7 +142,9 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
       setState(() => _isSubmitting = true);
 
       try {
+        // Upload Gambar (Service ini sudah otomatis mengubah domain ke .com)
         final imgbbUrl = await ImgBBService().uploadImage(_imageFile!);
+
         if (imgbbUrl == null) {
           throw Exception('Gagal upload gambar ke ImgBB.');
         }
@@ -144,13 +154,13 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
           throw Exception('Pengguna belum login.');
         }
 
-        // FIX: Ambil UID dari Map manual
+        // Ambil UID dari Map manual
         final userId = currentUser['uid'];
 
         final reportModel = ReportModel(
           title: _titleController.text,
           description: _descriptionController.text,
-          imageUrl: imgbbUrl,
+          imageUrl: imgbbUrl, // URL ini sekarang sudah aman (.com)
           completionImageUrl: null,
           latitude: _currentLocation!.latitude,
           longitude: _currentLocation!.longitude,
@@ -158,7 +168,7 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
           createdAt: DateTime.now(),
           handledAt: null,
           officerNote: null,
-          reporterUid: userId, // GUNAKAN VARIABEL userId
+          reporterUid: userId,
         );
 
         await FirebaseFirestore.instance
@@ -193,7 +203,6 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // UI tetap sama seperti sebelumnya
     return Scaffold(
       appBar: AppBar(title: const Text('Buat Laporan Baru')),
       body: SingleChildScrollView(
