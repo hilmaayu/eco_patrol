@@ -6,8 +6,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 class ImgBBService {
   Future<String?> uploadImage(File imageFile) async {
     final apiKey = dotenv.env['IMGBB_API_KEY'];
-    final apiUrl =
-        dotenv.env['IMGBB_API_URL'] ?? 'https://api.imgbb.com/1/upload';
+    final apiUrl = dotenv.env['IMGBB_API_URL'];
 
     if (apiKey == null) {
       print("ERROR: API Key ImgBB belum diisi di .env");

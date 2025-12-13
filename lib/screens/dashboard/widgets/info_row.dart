@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
 
 class InfoRow extends StatelessWidget {
   final String label;
@@ -8,24 +9,43 @@ class InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 120,
-          child: Text(
-            label,
-            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? AppColors.grey400 : AppColors.textGrey,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
-        ),
-        const Text(': ', style: TextStyle(fontSize: 13)),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          Text(
+            ': ',
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? AppColors.grey400 : AppColors.textGrey,
+            ),
           ),
-        ),
-      ],
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: isDark ? AppColors.white : AppColors.textDark,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/report_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_reports_provider.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_strings.dart';
 import 'widgets/summary_card.dart';
 import 'widgets/report_card.dart';
 import 'widgets/empty_state.dart';
@@ -17,15 +19,12 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
     final currentUser = auth.currentUser;
-
     final String userRole = currentUser?['role'] ?? 'warga';
-
     final reportsListAsync = ref.watch(dashboardReportsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Dashboard Eco Patrol"),
-        backgroundColor: Colors.green[100],
+        title: const Text(AppStrings.dashboardTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
@@ -41,24 +40,15 @@ class DashboardScreen extends ConsumerWidget {
       body: reportsListAsync.when(
         loading: () => _buildLoadingState(),
         error: (error, stack) => ErrorState(error: error, ref: ref),
-        data: (reports) {
-          return _buildDashboardContent(
-            context,
-            reports,
-            userRole,
-            currentUser?['uid'] ?? '',
-            ref,
-          );
-        },
+        data: (reports) =>
+            _buildDashboardContent(context, reports, userRole, ref),
       ),
       floatingActionButton: _buildFloatingActionButton(userRole, context),
     );
   }
 
   Widget _buildFloatingActionButton(String userRole, BuildContext context) {
-    if (userRole == 'admin') {
-      return const SizedBox.shrink();
-    }
+    if (userRole == 'admin') return const SizedBox.shrink();
 
     return FloatingActionButton.extended(
       onPressed: () {
@@ -67,10 +57,10 @@ class DashboardScreen extends ConsumerWidget {
           MaterialPageRoute(builder: (context) => const AddReportScreen()),
         );
       },
-      label: const Text('Lapor Sampah'),
+      label: const Text(AppStrings.fabLabel),
       icon: const Icon(Icons.add_a_photo),
-      backgroundColor: Colors.green,
-      foregroundColor: Colors.white,
+      backgroundColor: AppColors.primary,
+      foregroundColor: AppColors.white,
     );
   }
 
@@ -81,7 +71,7 @@ class DashboardScreen extends ConsumerWidget {
         children: [
           CircularProgressIndicator(),
           SizedBox(height: 20),
-          Text("Memuat data..."),
+          Text(AppStrings.loading),
         ],
       ),
     );
@@ -91,51 +81,74 @@ class DashboardScreen extends ConsumerWidget {
     BuildContext context,
     List<ReportModel> reports,
     String userRole,
-    String currentUserId,
     WidgetRef ref,
   ) {
     final isAdmin = userRole == 'admin';
-    final filteredReports = reports;
+    final totalReports = reports.length;
 
-    final totalReports = filteredReports.length;
+    // DETEKSI DARK MODE
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       children: [
         const SummaryCard(),
+
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
+              // Badge Role
               Chip(
                 avatar: CircleAvatar(
-                  backgroundColor: isAdmin ? Colors.green : Colors.blue,
+                  backgroundColor: isAdmin
+                      ? AppColors.adminText
+                      : AppColors.wargaText,
                   radius: 10,
                   child: Icon(
                     isAdmin ? Icons.admin_panel_settings : Icons.person,
                     size: 12,
-                    color: Colors.white,
+                    color: AppColors.white,
                   ),
                 ),
                 label: Text(
-                  isAdmin ? 'Admin' : 'Warga',
+                  isAdmin ? AppStrings.roleAdmin : AppStrings.roleWarga,
                   style: TextStyle(
-                    color: isAdmin ? Colors.green : Colors.blue,
+                    color: isAdmin ? AppColors.adminText : AppColors.wargaText,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                backgroundColor: isAdmin ? Colors.green[50] : Colors.blue[50],
+                backgroundColor: isAdmin
+                    ? AppColors.adminBg
+                    : AppColors.wargaBg,
+                side: BorderSide.none,
               ),
+
               const SizedBox(width: 8),
+
+              // --- BADGE TOTAL ---
               Chip(
-                label: Text('Total: $totalReports'),
-                backgroundColor: Colors.grey[100],
+                label: Text(
+                  '${AppStrings.totalLabel} $totalReports',
+                  style: TextStyle(
+                    color: isDark ? AppColors.white : AppColors.textDark,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                backgroundColor: isDark ? Colors.grey[800] : AppColors.grey100,
+                side: BorderSide.none,
               ),
+
               const Spacer(),
+
               Text(
-                isAdmin ? 'Semua Laporan' : 'Laporan Saya',
+                isAdmin ? AppStrings.tabAllReports : AppStrings.tabMyReports,
                 style: TextStyle(
                   fontSize: 12,
-                  color: isAdmin ? Colors.green : Colors.blue,
+                  color: isAdmin
+                      ? (isDark ? AppColors.primaryLight : AppColors.primary)
+                      : (isDark
+                            ? AppColors.secondaryLight
+                            : AppColors.secondary),
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -143,21 +156,20 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
 
-        // Daftar laporan atau empty state
         Expanded(
           child: RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(dashboardReportsProvider);
               await Future.delayed(const Duration(seconds: 1));
             },
-            child: filteredReports.isEmpty
+            child: reports.isEmpty
                 ? EmptyState(isAdmin: isAdmin)
                 : ListView.builder(
                     padding: const EdgeInsets.only(bottom: 80),
-                    itemCount: filteredReports.length,
+                    itemCount: reports.length,
                     itemBuilder: (context, index) {
                       return ReportCard(
-                        report: filteredReports[index],
+                        report: reports[index],
                         isAdmin: isAdmin,
                       );
                     },

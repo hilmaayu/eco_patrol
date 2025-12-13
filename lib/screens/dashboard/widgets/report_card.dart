@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../models/report_model.dart';
+import '../../../../models/report_model.dart';
+import '../../../../core/utils/time_utils.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../../report/detail_report_screen.dart';
-import '../../../core/utils/time_utils.dart';
 import 'status_badge.dart';
 import 'officer_note.dart';
 
@@ -13,9 +14,14 @@ class ReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      elevation: 2,
+      elevation: 1,
+      color: isDark ? AppColors.surfaceDark : AppColors.white,
+      surfaceTintColor: isDark ? AppColors.surfaceDark : AppColors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
@@ -37,13 +43,17 @@ class ReportCard extends StatelessWidget {
                   StatusBadge(status: report.status),
                   const Spacer(),
                   if (isAdmin)
-                    const Icon(Icons.visibility, size: 16, color: Colors.grey),
+                    const Icon(
+                      Icons.visibility,
+                      size: 16,
+                      color: AppColors.greyIcon,
+                    ),
                   if (report.id != null)
                     Text(
                       'ID: ${report.id!.substring(0, 6)}',
                       style: const TextStyle(
                         fontSize: 10,
-                        color: Colors.grey,
+                        color: AppColors.greyIcon,
                         fontFamily: 'monospace',
                       ),
                     ),
@@ -54,11 +64,13 @@ class ReportCard extends StatelessWidget {
               // Judul
               Text(
                 report.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
+                  // Teks Judul: Hitam (Light) vs Putih (Dark)
+                  color: isDark ? AppColors.white : AppColors.textDark,
                 ),
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
@@ -66,55 +78,47 @@ class ReportCard extends StatelessWidget {
               // Deskripsi
               Text(
                 report.description,
-                style: TextStyle(color: Colors.grey[700], fontSize: 13),
+                style: TextStyle(
+                  color: isDark ? AppColors.grey300 : AppColors.textGrey,
+                  fontSize: 13,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
 
-              // Lokasi & Waktu
+              // Footer
               Row(
                 children: [
-                  Icon(Icons.location_on, size: 14, color: Colors.green[700]!),
+                  const Icon(
+                    Icons.location_on,
+                    size: 14,
+                    color: AppColors.error,
+                  ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      'Lokasi: ${report.latitude.toStringAsFixed(4)}, ${report.longitude.toStringAsFixed(4)}',
-                      style: const TextStyle(fontSize: 11),
+                      '${report.latitude.toStringAsFixed(4)}, ${report.longitude.toStringAsFixed(4)}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark ? AppColors.grey200 : AppColors.textDark,
+                      ),
                     ),
                   ),
-                  Icon(Icons.access_time, size: 14, color: Colors.grey[600]!),
+                  const Icon(
+                    Icons.access_time,
+                    size: 14,
+                    color: AppColors.greyIcon,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     formatTimeAgo(report.createdAt),
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            DetailScreen(report: report, isAdmin: isAdmin),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.arrow_forward, size: 16),
-                  label: const Text('Detail'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.green[700],
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark ? AppColors.grey400 : AppColors.textGrey,
                     ),
                   ),
-                ),
+                ],
               ),
 
               if (report.officerNote != null && report.officerNote!.isNotEmpty)

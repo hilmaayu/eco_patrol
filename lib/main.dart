@@ -5,10 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-// Import Screen & Provider
-import 'package:eco_patrol/providers/auth_provider.dart';
-import 'package:eco_patrol/screens/auth/login_screen.dart';
-import 'package:eco_patrol/screens/dashboard/dashboard_screen.dart';
+// Import Screen, Provider & Constants
+import 'core/constants/app_colors.dart';
+import 'core/constants/app_strings.dart';
+import 'providers/auth_provider.dart';
+import 'providers/settings_provider.dart';
+import 'screens/auth/login_screen.dart';
+import 'screens/dashboard/dashboard_screen.dart';
 
 class MyHttpOverrides extends HttpOverrides {
   @override
@@ -21,20 +24,11 @@ class MyHttpOverrides extends HttpOverrides {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Load file .env sebelum aplikasi jalan
   await dotenv.load(fileName: ".env");
-
-  // Inisialisasi Firebase
   await Firebase.initializeApp();
-
-  // Inisialisasi SharedPreferences
   final prefs = await SharedPreferences.getInstance();
-
-  // AKTIFKAN BYPASS
   HttpOverrides.global = MyHttpOverrides();
 
-  // ProviderScope
   runApp(ProviderScope(child: MyApp(initialPrefs: prefs)));
 }
 
@@ -44,10 +38,9 @@ class MyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Panggil fungsi cek sesi saat aplikasi mulai
     ref.read(authProvider.notifier).checkLoginStatus();
-
     final authState = ref.watch(authProvider);
+    final settingsState = ref.watch(settingsProvider);
 
     if (!authState.isSessionChecked) {
       return const MaterialApp(
@@ -56,18 +49,54 @@ class MyApp extends ConsumerWidget {
     }
 
     return MaterialApp(
-      title: 'Eco Patrol',
+      title: AppStrings.appName,
       debugShowCheckedModeBanner: false,
+      themeMode: settingsState.themeMode,
+
+      // --- TEMA TERANG ---
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.light,
+        ),
         useMaterial3: true,
+        scaffoldBackgroundColor: AppColors.white,
+        appBarTheme: AppBarTheme(
+          backgroundColor: AppColors.primaryLight,
+          foregroundColor: AppColors.black,
+          elevation: 0,
+        ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.green,
-            foregroundColor: Colors.white,
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.white,
           ),
         ),
       ),
+
+      // --- TEMA GELAP ---
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+        scaffoldBackgroundColor: AppColors.scaffoldDark,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.surfaceDark,
+          foregroundColor: AppColors.white,
+          elevation: 0,
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primaryDark,
+            foregroundColor: AppColors.white,
+          ),
+        ),
+        cardTheme: const CardThemeData(color: AppColors.surfaceDark),
+      ),
+
+      // Route Awal
       home: authState.currentUser != null
           ? const DashboardScreen()
           : const LoginScreen(),

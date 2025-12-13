@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../providers/reports_provider.dart';
+import '../../../../providers/reports_provider.dart';
+import '../../../../core/constants/app_colors.dart';
 
 class SummaryCard extends ConsumerWidget {
   const SummaryCard({super.key});
@@ -8,10 +9,14 @@ class SummaryCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(reportsSummaryProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Card(
-      elevation: 4,
+      elevation: 2,
       margin: const EdgeInsets.all(16),
+      // Background Kartu Gelap/Terang
+      color: isDark ? AppColors.surfaceDark : AppColors.white,
+      surfaceTintColor: isDark ? AppColors.surfaceDark : AppColors.white,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Row(
@@ -20,20 +25,23 @@ class SummaryCard extends ConsumerWidget {
             _buildStatItem(
               'Total',
               '${summary['total'] ?? 0}',
-              Colors.blue,
+              AppColors.secondary,
               Icons.list_alt,
+              isDark,
             ),
             _buildStatItem(
               'Selesai',
               '${summary['completed'] ?? 0}',
-              Colors.green,
+              AppColors.completed,
               Icons.check_circle,
+              isDark,
             ),
             _buildStatItem(
               'Pending',
               '${summary['pending'] ?? 0}',
-              Colors.orange,
+              AppColors.pending,
               Icons.pending,
+              isDark,
             ),
           ],
         ),
@@ -46,11 +54,12 @@ class SummaryCard extends ConsumerWidget {
     String value,
     Color color,
     IconData icon,
+    bool isDark,
   ) {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: color.withOpacity(0.1),
             shape: BoxShape.circle,
@@ -67,7 +76,13 @@ class SummaryCard extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(title, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 12,
+            color: isDark ? AppColors.grey400 : AppColors.textGrey,
+          ),
+        ),
       ],
     );
   }

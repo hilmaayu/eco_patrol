@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/constants/app_strings.dart';
 
 final authProvider = ChangeNotifierProvider.autoDispose<AuthProvider>((ref) {
   return AuthProvider(ref);
@@ -71,7 +72,7 @@ class AuthProvider with ChangeNotifier {
       final doc = await _firestore.collection('users').doc(email).get();
 
       if (!doc.exists) {
-        return "Email tidak ditemukan.";
+        return AppStrings.errorLogin;
       }
 
       final data = doc.data()!;
@@ -80,7 +81,7 @@ class AuthProvider with ChangeNotifier {
       String inputHash = _hashPassword(password);
 
       if (data['password'] != inputHash) {
-        return "Password salah.";
+        return AppStrings.errorLogin;
       }
 
       // Login Sukses

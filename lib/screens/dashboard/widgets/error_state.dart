@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../providers/dashboard_reports_provider.dart';
+import '../../../../providers/dashboard_reports_provider.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_strings.dart';
 
 class ErrorState extends StatelessWidget {
   final dynamic error;
@@ -16,36 +18,26 @@ class ErrorState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 60, color: Colors.red),
+            const Icon(Icons.error_outline, size: 60, color: AppColors.error),
             const SizedBox(height: 20),
             const Text(
-              "Terjadi kesalahan memuat data",
+              AppStrings.error,
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.red[50],
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.red[100]!),
-              ),
-              child: Text(
-                error.toString(),
-                style: const TextStyle(color: Colors.red, fontSize: 12),
-                textAlign: TextAlign.center,
-              ),
+            Text(
+              error.toString(),
+              style: const TextStyle(color: AppColors.error, fontSize: 12),
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: () {
-                ref.invalidate(dashboardReportsProvider);
-              },
+              onPressed: () => ref.invalidate(dashboardReportsProvider),
               icon: const Icon(Icons.refresh),
               label: const Text("Coba Lagi"),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.error,
+                foregroundColor: AppColors.white,
               ),
             ),
           ],

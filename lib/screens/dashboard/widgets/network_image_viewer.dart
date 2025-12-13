@@ -1,4 +1,6 @@
+import 'package:eco_patrol/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
 
 class NetworkImageViewer extends StatelessWidget {
   final String imageUrl;
@@ -19,22 +21,31 @@ class NetworkImageViewer extends StatelessWidget {
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) return child;
         return Container(
-          color: Colors.grey[200],
-          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          color: AppColors.grey200,
+          child: const Center(
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.primary,
+            ),
+          ),
         );
       },
       // Error Builder
       errorBuilder: (context, error, stackTrace) {
         return Container(
-          color: Colors.grey[200],
-          child: const Column(
+          color: AppColors.grey200,
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.broken_image, size: 40, color: Colors.grey),
-              SizedBox(height: 4),
+              const Icon(
+                Icons.broken_image,
+                size: 40,
+                color: AppColors.greyIcon,
+              ),
+              const SizedBox(height: 4),
               Text(
-                "Gagal Load",
-                style: TextStyle(fontSize: 10, color: Colors.grey),
+                AppStrings.errorLoadImage,
+                style: TextStyle(fontSize: 10, color: AppColors.textGrey),
               ),
             ],
           ),

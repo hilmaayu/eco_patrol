@@ -106,7 +106,7 @@ class ReportsActionNotifier {
       'status': updatedReport.status,
       'officerNote': updatedReport.officerNote,
       'completionImageUrl': updatedReport.completionImageUrl,
-      'handledAt': Timestamp.now(), // waktu ditangani
+      'handledAt': Timestamp.now(),
       'updatedAt': Timestamp.now(),
     };
 

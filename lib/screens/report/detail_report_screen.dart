@@ -4,6 +4,9 @@ import '../../models/report_model.dart';
 import '../../providers/report_provider.dart';
 import '../../core/utils/time_utils.dart';
 
+// Import Constants & Widgets
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_strings.dart';
 import '../dashboard/widgets/status_badge.dart';
 import '../dashboard/widgets/info_card.dart';
 import '../dashboard/widgets/info_row.dart';
@@ -16,24 +19,21 @@ class DetailScreen extends ConsumerWidget {
 
   const DetailScreen({super.key, required this.report, required this.isAdmin});
 
-  // --- LOGIKA HAPUS LAPORAN ---
   Future<void> _deleteReport(BuildContext context, WidgetRef ref) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Konfirmasi Hapus'),
-        content: const Text(
-          'Apakah Anda yakin ingin menghapus laporan ini? Tindakan ini tidak dapat dibatalkan.',
-        ),
+        title: const Text(AppStrings.confirmDeleteTitle),
+        content: const Text(AppStrings.confirmDeleteMsg),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: const Text(AppStrings.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Hapus'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text(AppStrings.btnDelete),
           ),
         ],
       ),
@@ -45,8 +45,8 @@ class DetailScreen extends ConsumerWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Laporan berhasil dihapus!'),
-              backgroundColor: Colors.green,
+              content: Text(AppStrings.successDelete),
+              backgroundColor: AppColors.primary,
             ),
           );
           Navigator.pop(context);
@@ -55,8 +55,8 @@ class DetailScreen extends ConsumerWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Gagal menghapus laporan: $e'),
-              backgroundColor: Colors.red,
+              content: Text('Error: $e'),
+              backgroundColor: AppColors.error,
             ),
           );
         }
@@ -64,26 +64,22 @@ class DetailScreen extends ConsumerWidget {
     }
   }
 
-  // --- HELPER: TAMPILKAN GAMBAR FULL SCREEN ---
   void _showImageFullScreen(BuildContext context, String imageUrl) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: AppColors.black,
           appBar: AppBar(
-            backgroundColor: Colors.black,
-            iconTheme: const IconThemeData(color: Colors.white),
+            backgroundColor: AppColors.black,
+            iconTheme: const IconThemeData(color: AppColors.white),
             title: const Text(
-              'Foto Laporan',
-              style: TextStyle(color: Colors.white),
+              AppStrings.photoSection,
+              style: TextStyle(color: AppColors.white),
             ),
           ),
           body: Center(
             child: InteractiveViewer(
-              panEnabled: true,
-              minScale: 0.5,
-              maxScale: 4.0,
               child: NetworkImageViewer(
                 imageUrl: imageUrl,
                 fit: BoxFit.contain,
@@ -95,21 +91,22 @@ class DetailScreen extends ConsumerWidget {
     );
   }
 
-  // --- HELPER: KARTU GAMBAR KECIL ---
+  // Widget Gambar Kecil
   Widget _imageCard({
     required BuildContext context,
     required String label,
     required String? imageUrl,
     required String emptyText,
+    required bool isDark,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: Colors.grey,
+            color: isDark ? AppColors.grey400 : AppColors.textGrey,
           ),
         ),
         const SizedBox(height: 8),
@@ -120,15 +117,25 @@ class DetailScreen extends ConsumerWidget {
             child: imageUrl != null && imageUrl.isNotEmpty
                 ? GestureDetector(
                     onTap: () => _showImageFullScreen(context, imageUrl),
-                    // Panggil Widget Viewer Bersih
                     child: NetworkImageViewer(imageUrl: imageUrl),
                   )
                 : Container(
                     decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      border: Border.all(color: Colors.grey[300]!),
+                      color: isDark ? AppColors.surfaceDark : AppColors.grey100,
+                      border: Border.all(
+                        color: isDark ? Colors.grey[800]! : AppColors.grey300,
+                      ),
                     ),
-                    child: Center(child: Text(emptyText)),
+                    child: Center(
+                      child: Text(
+                        emptyText,
+                        style: TextStyle(
+                          color: isDark
+                              ? AppColors.grey400
+                              : AppColors.textGrey,
+                        ),
+                      ),
+                    ),
                   ),
           ),
         ),
@@ -139,24 +146,26 @@ class DetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isPending = report.status == 'pending';
+    // 1. Cek Mode Gelap
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail Laporan'),
-        backgroundColor: Colors.green[100],
-      ),
+      appBar: AppBar(title: const Text(AppStrings.detailTitle)),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- HEADER ---
+            // HEADER STATUS
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.green[50],
+                color: isDark ? AppColors.surfaceDark : AppColors.primarySubtle,
                 border: Border(
-                  bottom: BorderSide(color: Colors.green[200]!, width: 1),
+                  bottom: BorderSide(
+                    color: isDark ? Colors.grey[800]! : AppColors.primaryLight,
+                    width: 1,
+                  ),
                 ),
               ),
               child: Column(
@@ -168,9 +177,11 @@ class DetailScreen extends ConsumerWidget {
                       const Spacer(),
                       Text(
                         'ID: ${report.id?.substring(0, 8) ?? 'N/A'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: Colors.grey,
+                          color: isDark
+                              ? AppColors.grey400
+                              : AppColors.textGrey,
                           fontFamily: 'monospace',
                         ),
                       ),
@@ -179,9 +190,10 @@ class DetailScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
                   Text(
                     report.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
+                      color: isDark ? AppColors.white : AppColors.textDark,
                     ),
                   ),
                 ],
@@ -193,13 +205,13 @@ class DetailScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // --- DESKRIPSI ---
-                  const Text(
-                    'Deskripsi Laporan',
+                  // DESKRIPSI
+                  Text(
+                    AppStrings.descSection,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey,
+                      color: isDark ? AppColors.grey400 : AppColors.textGrey,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -207,42 +219,44 @@ class DetailScreen extends ConsumerWidget {
                     report.description,
                     style: TextStyle(
                       fontSize: 16,
-                      color: Colors.grey[800],
+                      color: isDark ? AppColors.grey200 : AppColors.textDark,
                       height: 1.6,
                     ),
                   ),
                   const SizedBox(height: 24),
 
-                  // --- FOTO ---
-                  const Text(
-                    'Foto Laporan / Hasil Pengerjaan',
+                  // FOTO
+                  Text(
+                    AppStrings.photoSection,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey,
+                      color: isDark ? AppColors.grey400 : AppColors.textGrey,
                     ),
                   ),
                   const SizedBox(height: 8),
                   _imageCard(
                     context: context,
-                    label: 'Foto Sebelum (Pelapor)',
+                    label: AppStrings.photoBefore,
                     imageUrl: report.imageUrl,
-                    emptyText: 'Belum ada foto pelapor',
+                    emptyText: AppStrings.photoEmptyBefore,
+                    isDark: isDark,
                   ),
                   const SizedBox(height: 16),
                   _imageCard(
                     context: context,
-                    label: 'Foto Sesudah (Petugas)',
+                    label: AppStrings.photoAfter,
                     imageUrl: report.completionImageUrl,
-                    emptyText: 'Belum ada foto hasil pengerjaan',
+                    emptyText: AppStrings.photoEmptyAfter,
+                    isDark: isDark,
                   ),
                   const SizedBox(height: 24),
 
-                  // --- LOKASI ---
+                  // LOKASI & WAKTU
                   InfoCard(
                     icon: Icons.location_on,
-                    iconColor: Colors.red,
-                    title: 'Lokasi Laporan',
+                    iconColor: AppColors.error,
+                    title: AppStrings.locationSection,
                     children: [
                       InfoRow(
                         label: 'Latitude',
@@ -256,30 +270,27 @@ class DetailScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-
-                  // --- WAKTU ---
                   InfoCard(
                     icon: Icons.calendar_today,
-                    iconColor: Colors.blue,
-                    title: 'Waktu Pelaporan',
+                    iconColor: AppColors.secondary,
+                    title: AppStrings.timeSection,
                     children: [
                       InfoRow(
-                        label: 'Dilaporkan pada',
+                        label: 'Dilaporkan',
                         value: formatDateTime(report.createdAt),
                       ),
                     ],
                   ),
 
-                  // --- PENANGANAN ---
                   if (report.handledAt != null) ...[
                     const SizedBox(height: 12),
                     InfoCard(
                       icon: Icons.check_circle,
-                      iconColor: Colors.green,
-                      title: 'Waktu Ditangani',
+                      iconColor: AppColors.primary,
+                      title: AppStrings.handledSection,
                       children: [
                         InfoRow(
-                          label: 'Ditangani pada',
+                          label: 'Ditangani',
                           value: formatDateTime(report.handledAt!),
                         ),
                       ],
@@ -288,19 +299,21 @@ class DetailScreen extends ConsumerWidget {
 
                   const SizedBox(height: 24),
 
-                  // --- CATATAN PETUGAS ---
+                  // CATATAN PETUGAS
                   if (report.officerNote?.isNotEmpty ?? false) ...[
                     InfoCard(
                       icon: Icons.assignment_turned_in,
-                      iconColor: Colors.amber[800]!,
-                      title: 'Catatan Petugas',
+                      iconColor: AppColors.noteIcon,
+                      title: AppStrings.noteSection,
                       children: [
                         const SizedBox(height: 4),
                         Text(
                           report.officerNote!,
                           style: TextStyle(
                             fontSize: 15,
-                            color: Colors.grey[800],
+                            color: isDark
+                                ? AppColors.grey200
+                                : AppColors.textDark,
                             height: 1.5,
                           ),
                         ),
@@ -309,7 +322,7 @@ class DetailScreen extends ConsumerWidget {
                     const SizedBox(height: 24),
                   ],
 
-                  // --- TOMBOL AKSI ADMIN ---
+                  // ACTIONS
                   if (isAdmin) ...[
                     if (isPending)
                       SizedBox(
@@ -327,24 +340,19 @@ class DetailScreen extends ConsumerWidget {
                           },
                           icon: const Icon(Icons.edit),
                           label: const Text(
-                            'Tandai Laporan Selesai',
+                            AppStrings.btnMarkComplete,
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.green,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: AppColors.white,
                           ),
                         ),
                       ),
-
                     const SizedBox(height: 12),
-
                     SizedBox(
                       width: double.infinity,
                       height: 50,
@@ -352,34 +360,37 @@ class DetailScreen extends ConsumerWidget {
                         onPressed: () => _deleteReport(context, ref),
                         icon: const Icon(Icons.delete_outline),
                         label: const Text(
-                          'Hapus Laporan',
+                          AppStrings.btnDelete,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          backgroundColor: AppColors.error,
+                          foregroundColor: AppColors.white,
                         ),
                       ),
                     ),
                   ],
 
-                  // --- STATUS WARGA ---
+                  // WARGA STATUS
                   if (!isAdmin)
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: isPending ? Colors.orange[50] : Colors.green[50],
+                        color: isPending
+                            ? (isDark
+                                  ? Colors.orange[900]!.withOpacity(0.2)
+                                  : AppColors.pendingSubtle)
+                            : (isDark
+                                  ? Colors.green[900]!.withOpacity(0.2)
+                                  : AppColors.primarySubtle),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isPending
-                              ? Colors.orange[200]!
-                              : Colors.green[200]!,
+                              ? AppColors.pendingBorder
+                              : AppColors.primaryLight,
                         ),
                       ),
                       child: Row(
@@ -388,25 +399,28 @@ class DetailScreen extends ConsumerWidget {
                             isPending
                                 ? Icons.hourglass_empty
                                 : Icons.check_circle,
-                            color: isPending ? Colors.orange : Colors.green,
+                            color: isPending
+                                ? AppColors.pending
+                                : AppColors.primary,
                             size: 32,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               isPending
-                                  ? 'Menunggu penanganan petugas'
-                                  : 'Laporan selesai ditangani',
+                                  ? AppStrings.msgPending
+                                  : AppStrings.msgCompleted,
                               style: TextStyle(
                                 fontSize: 14,
-                                color: Colors.grey[800],
+                                color: isDark
+                                    ? AppColors.white
+                                    : AppColors.textDark,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-
                   const SizedBox(height: 40),
                 ],
               ),

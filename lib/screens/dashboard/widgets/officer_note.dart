@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
 
 class OfficerNote extends StatelessWidget {
   final String note;
@@ -10,23 +11,23 @@ class OfficerNote extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Container(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.orange[50],
+          color: AppColors.noteBackground,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: Colors.orange[100]!),
+          border: Border.all(color: AppColors.noteBorder),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.note, size: 14, color: Colors.orange[800]),
+            Icon(Icons.note, size: 14, color: AppColors.noteIcon),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 'Catatan: $note',
                 style: TextStyle(
                   fontSize: 11,
-                  color: Colors.orange[900],
+                  color: AppColors.noteIcon,
                   fontWeight: FontWeight.w500,
                 ),
               ),

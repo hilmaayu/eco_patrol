@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_strings.dart';
 
 class StatusBadge extends StatelessWidget {
   final String status;
@@ -8,19 +10,27 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCompleted = status == 'selesai';
-    final Color color = isCompleted ? Colors.green : Colors.red;
-    final icon = isCompleted ? Icons.check_circle : Icons.pending_actions;
-    final text = isCompleted ? 'SELESAI' : 'PENDING';
+
+    final Color color = isCompleted ? AppColors.completed : AppColors.pending;
+    final Color bgColor = isCompleted
+        ? AppColors.primarySubtle
+        : AppColors.pendingSubtle;
+    final Color borderColor = isCompleted
+        ? AppColors.primaryLight
+        : AppColors.pendingBorder;
+    final IconData icon = isCompleted
+        ? Icons.check_circle
+        : Icons.pending_actions;
+    final String text = isCompleted
+        ? AppStrings.statusCompleted
+        : AppStrings.statusPending;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withAlpha((255 * 0.15).round()),
+        color: bgColor,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: color.withAlpha((255 * 0.3).round()),
-          width: 1,
-        ),
+        border: Border.all(color: borderColor, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

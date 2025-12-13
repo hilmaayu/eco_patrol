@@ -2,7 +2,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../../models/report_model.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_strings.dart';
 import '../dashboard/widgets/info_row.dart';
 import '../../controllers/edit_report_controller.dart';
 
@@ -25,20 +28,16 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
     super.dispose();
   }
 
-  // --- Pilih Sumber Gambar ---
   void _showImageSourceDialog() {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt, color: Colors.blue),
-              title: const Text('Kamera'),
+              leading: const Icon(Icons.camera_alt, color: AppColors.secondary),
+              title: const Text(AppStrings.btnPickCamera),
               onTap: () async {
                 Navigator.pop(context);
                 final file = await ref
@@ -48,8 +47,11 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library, color: Colors.green),
-              title: const Text('Galeri'),
+              leading: const Icon(
+                Icons.photo_library,
+                color: AppColors.primary,
+              ),
+              title: const Text(AppStrings.btnPickGallery),
               onTap: () async {
                 Navigator.pop(context);
                 final file = await ref
@@ -66,27 +68,25 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 1. Pantau State Global (Loading/Error)
     final state = ref.watch(editReportControllerProvider);
     final isLoading = state.isLoading;
 
-    // 2. Listener Error
+    // 1. Deteksi Dark Mode
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     ref.listen(editReportControllerProvider, (prev, next) {
       if (next.hasError) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${next.error}'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.error,
           ),
         );
       }
     });
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tandai Selesai'),
-        backgroundColor: Colors.green[100],
-      ),
+      appBar: AppBar(title: const Text(AppStrings.editTitle)),
       body: isLoading
           ? const Center(
               child: Column(
@@ -94,7 +94,7 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                 children: [
                   CircularProgressIndicator(),
                   SizedBox(height: 16),
-                  Text('Memproses laporan...'),
+                  Text(AppStrings.processing),
                 ],
               ),
             )
@@ -105,13 +105,18 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // --- BAGIAN INFO LAPORAN (READ ONLY) ---
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.blue[50],
+                        color: isDark
+                            ? AppColors.surfaceDark
+                            : AppColors.secondarySubtle,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.blue[200]!),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.grey[800]!
+                              : AppColors.secondaryBorder,
+                        ),
                       ),
                       child: Column(
                         children: [
@@ -126,38 +131,50 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // --- FORM CATATAN PETUGAS ---
-                    const Text(
-                      'Catatan Petugas',
+                    // --- INPUT CATATAN ---
+                    Text(
+                      AppStrings.labelNote,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
+                        color: isDark ? AppColors.white : AppColors.textDark,
                       ),
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _noteController,
                       maxLines: 4,
+                      style: TextStyle(
+                        color: isDark ? AppColors.white : AppColors.black,
+                      ),
                       decoration: InputDecoration(
-                        hintText: 'Jelaskan tindakan penanganan...',
+                        hintText: AppStrings.hintNote,
+                        hintStyle: TextStyle(
+                          color: isDark
+                              ? AppColors.grey400
+                              : AppColors.greyText,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                         filled: true,
-                        fillColor: Colors.grey[50],
+                        fillColor: isDark
+                            ? const Color(0xFF2C2C2C)
+                            : AppColors.grey50,
                       ),
                       validator: (val) => (val == null || val.length < 5)
-                          ? 'Catatan minimal 5 karakter'
+                          ? AppStrings.errorNoteMin
                           : null,
                     ),
                     const SizedBox(height: 24),
 
                     // --- INPUT FOTO BUKTI ---
-                    const Text(
-                      'Foto Bukti Pengerjaan',
+                    Text(
+                      AppStrings.labelProofPhoto,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
+                        color: isDark ? AppColors.white : AppColors.textDark,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -169,22 +186,28 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                           height: 200,
                           width: double.infinity,
                           decoration: BoxDecoration(
-                            color: Colors.grey[100],
-                            border: Border.all(color: Colors.grey[400]!),
+                            color: isDark
+                                ? AppColors.surfaceDark
+                                : AppColors.grey100,
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.grey[700]!
+                                  : AppColors.grey400,
+                            ),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
+                            children: const [
                               Icon(
                                 Icons.add_a_photo,
                                 size: 50,
-                                color: Colors.grey[400],
+                                color: AppColors.greyIcon,
                               ),
-                              const SizedBox(height: 8),
+                              SizedBox(height: 8),
                               Text(
-                                "Tap untuk ambil foto",
-                                style: TextStyle(color: Colors.grey[600]),
+                                AppStrings.tapToTake,
+                                style: TextStyle(color: AppColors.greyIcon),
                               ),
                             ],
                           ),
@@ -206,14 +229,13 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                             top: 8,
                             right: 8,
                             child: CircleAvatar(
-                              backgroundColor: Colors.white,
+                              backgroundColor: AppColors.white,
                               child: IconButton(
                                 icon: const Icon(
                                   Icons.edit,
-                                  color: Colors.blue,
+                                  color: AppColors.secondary,
                                 ),
                                 onPressed: _showImageSourceDialog,
-                                tooltip: "Ganti Foto",
                               ),
                             ),
                           ),
@@ -222,27 +244,23 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
 
                     const SizedBox(height: 40),
 
-                    // --- TOMBOL SUBMIT ---
+                    // --- SUBMIT BUTTON ---
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton.icon(
                         onPressed: () async {
-                          // Validasi Form
                           if (!_formKey.currentState!.validate()) return;
-
-                          // Validasi Gambar
                           if (_completionImage == null) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text("Foto bukti wajib ada!"),
-                                backgroundColor: Colors.red,
+                                content: Text(AppStrings.errorNoPhoto),
+                                backgroundColor: AppColors.error,
                               ),
                             );
                             return;
                           }
 
-                          // PANGGIL CONTROLLER UNTUK PROSES UPDATE
                           final success = await ref
                               .read(editReportControllerProvider.notifier)
                               .markAsCompleted(
@@ -251,12 +269,11 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                                 officerNote: _noteController.text,
                               );
 
-                          // Jika Sukses, Navigasi
                           if (success && context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text("Laporan Selesai!"),
-                                backgroundColor: Colors.green,
+                                content: Text(AppStrings.successUpdate),
+                                backgroundColor: AppColors.primary,
                               ),
                             );
                             Navigator.popUntil(
@@ -266,13 +283,10 @@ class _EditReportScreenState extends ConsumerState<EditReportScreen> {
                           }
                         },
                         icon: const Icon(Icons.check_circle),
-                        label: const Text("SIMPAN PERUBAHAN"),
+                        label: const Text(AppStrings.save),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: AppColors.white,
                         ),
                       ),
                     ),

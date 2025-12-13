@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../controllers/auth_controller.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_strings.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -16,127 +18,227 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
 
   @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = ref.watch(authControllerProvider);
     final isLoading = state.isLoading;
+
+    // 1. Deteksi Dark Mode
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Warna Input Fill
+    final inputFillColor = isDark ? const Color(0xFF2C2C2C) : AppColors.white;
+    final hintColor = isDark ? AppColors.grey400 : AppColors.greyIcon;
+    final textColor = isDark ? AppColors.white : AppColors.black;
 
     ref.listen(authControllerProvider, (previous, next) {
       if (next.hasError) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Error: ${next.error}"),
-            backgroundColor: Colors.red,
+            content: Text('${AppStrings.error}: ${next.error}'),
+            backgroundColor: AppColors.error,
           ),
         );
       } else if (next is AsyncData && !next.isLoading) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text("Akun berhasil dibuat! Silakan Login."),
-            backgroundColor: Colors.green,
+            content: Text(AppStrings.successRegister),
+            backgroundColor: AppColors.primary,
           ),
         );
-        Navigator.pop(context);
+        Navigator.pop(context); // Kembali ke Login setelah sukses
       }
     });
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Daftar Akun Baru")),
+      // Background Scaffold
+      backgroundColor: isDark ? AppColors.scaffoldDark : AppColors.white,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                const Icon(Icons.person_add, size: 80, color: Colors.green),
-                const SizedBox(height: 16),
-                const Text(
-                  "Buat Akun Eco Patrol",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 32),
-
-                TextFormField(
-                  controller: _emailController,
-                  decoration: const InputDecoration(
-                    labelText: "Email",
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.email_outlined),
+          child: SafeArea(
+            // Agar aman dari poni layar
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // --- LOGO (Sama seperti Login) ---
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.white, // Selalu putih agar logo jelas
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Image.asset(
+                      'assets/icon/icon.png',
+                      height: 70,
+                      width: 70,
+                    ),
                   ),
-                  validator: (val) => val!.isEmpty ? "Wajib diisi" : null,
-                ),
-                const SizedBox(height: 16),
 
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: "Password",
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.lock_outline),
-                  ),
-                  validator: (val) => val!.length < 6 ? "Min 6 karakter" : null,
-                ),
-                const SizedBox(height: 16),
+                  const SizedBox(height: 24),
 
-                TextFormField(
-                  controller: _confirmController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: "Ulangi Password",
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.lock_reset),
+                  // JUDUL HALAMAN
+                  Text(
+                    AppStrings.registerTitle,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      // Warna Judul Adaptif
+                      color: isDark ? AppColors.white : AppColors.primaryDark,
+                    ),
                   ),
-                  validator: (val) => val != _passwordController.text
-                      ? "Password tidak sama"
-                      : null,
-                ),
-                const SizedBox(height: 30),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: isLoading
-                        ? null
-                        : () {
-                            if (_formKey.currentState!.validate()) {
-                              ref
-                                  .read(authControllerProvider.notifier)
-                                  .register(
-                                    _emailController.text.trim(),
-                                    _passwordController.text.trim(),
-                                  );
-                            }
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
+                  const SizedBox(height: 32),
+
+                  // --- EMAIL INPUT ---
+                  TextFormField(
+                    controller: _emailController,
+                    style: TextStyle(color: textColor),
+                    decoration: InputDecoration(
+                      labelText: AppStrings.emailLabel,
+                      labelStyle: TextStyle(color: hintColor),
+                      border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      elevation: 2,
+                      prefixIcon: Icon(Icons.email_outlined, color: hintColor),
+                      filled: true,
+                      fillColor: inputFillColor,
                     ),
-                    child: isLoading
-                        ? const SizedBox(
-                            height: 24,
-                            width: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.5,
+                    validator: (val) =>
+                        val!.isEmpty ? AppStrings.errorRequired : null,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // --- PASSWORD INPUT ---
+                  TextFormField(
+                    controller: _passwordController,
+                    obscureText: true,
+                    style: TextStyle(color: textColor),
+                    decoration: InputDecoration(
+                      labelText: AppStrings.passwordLabel,
+                      labelStyle: TextStyle(color: hintColor),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      prefixIcon: Icon(Icons.lock_outline, color: hintColor),
+                      filled: true,
+                      fillColor: inputFillColor,
+                    ),
+                    validator: (val) =>
+                        val!.length < 6 ? AppStrings.errorMinLength : null,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // --- CONFIRM PASSWORD INPUT ---
+                  TextFormField(
+                    controller: _confirmController,
+                    obscureText: true,
+                    style: TextStyle(color: textColor),
+                    decoration: InputDecoration(
+                      labelText: AppStrings.confirmPasswordLabel,
+                      labelStyle: TextStyle(color: hintColor),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      prefixIcon: Icon(Icons.lock_reset, color: hintColor),
+                      filled: true,
+                      fillColor: inputFillColor,
+                    ),
+                    validator: (val) => val != _passwordController.text
+                        ? AppStrings.errorPasswordMismatch
+                        : null,
+                  ),
+                  const SizedBox(height: 30),
+
+                  // --- TOMBOL REGISTER ---
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              if (_formKey.currentState!.validate()) {
+                                ref
+                                    .read(authControllerProvider.notifier)
+                                    .register(
+                                      _emailController.text.trim(),
+                                      _passwordController.text.trim(),
+                                    );
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 2,
+                      ),
+                      child: isLoading
+                          ? const SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(
+                                color: AppColors.white,
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : const Text(
+                              AppStrings.registerButton,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.1,
+                              ),
                             ),
-                          )
-                        : const Text(
-                            "DAFTAR SEKARANG",
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // --- TOMBOL REDIRECT LOGIN ---
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: RichText(
+                      text: TextSpan(
+                        text: AppStrings.toLoginText + ' ',
+                        style: TextStyle(
+                          color: isDark
+                              ? AppColors.grey400
+                              : AppColors.textGrey,
+                          fontSize: 14,
+                        ),
+                        children: const [
+                          TextSpan(
+                            text: AppStrings.toLogin2Text,
                             style: TextStyle(
-                              fontSize: 16,
+                              color: AppColors.primary,
                               fontWeight: FontWeight.bold,
-                              letterSpacing: 1.1,
                             ),
                           ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
